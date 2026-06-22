@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     llm_backend: Literal["ollama", "lmstudio"] = "ollama"
     ollama_base_url: str = "http://localhost:11434/v1"
     lmstudio_base_url: str = "http://localhost:1234/v1"
-    llm_model: str = "qwen2.5-coder:14b-instruct"
+    llm_model: str = "qwen2.5-coder:14b"
     embed_model: str = "nomic-embed-text"
     embed_base_url: str = "http://localhost:11434"
     llm_temperature: float = 0.2

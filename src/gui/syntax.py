@@ -60,10 +60,10 @@ class CSyntaxHighlighter(QSyntaxHighlighter):
         if not text:
             return
 
-        for token_type, value in self.lexer.get_tokens_unprocessed(text):
+        for position, token_type, value in self.lexer.get_tokens_unprocessed(text):
             fmt = self._find_format(token_type)
             if fmt:
-                self.setFormat(value, len(value), fmt)
+                self.setFormat(position, len(value), fmt)
 
     def _find_format(self, token_type) -> QTextCharFormat | None:
         t = token_type
