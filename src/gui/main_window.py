@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.gui.register_visualizer import RegisterVisualizer
 from src.gui.syntax import CSyntaxHighlighter
 from src.gui.theme import DARK_THEME_QSS
 from src.gui.workers import StreamingQueryWorker
@@ -240,6 +241,12 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.llm_combo)
 
         layout.addStretch()
+
+        reg_button = QPushButton("Register Lookup")
+        reg_button.setObjectName("reg_button")
+        reg_button.clicked.connect(self._on_register_lookup)
+        layout.addWidget(reg_button)
+
         return layout
 
     def _build_query_bar(self) -> QHBoxLayout:
@@ -406,6 +413,18 @@ class MainWindow(QMainWindow):
 
     def _on_status(self, msg: str) -> None:
         self.statusBar().showMessage(msg)
+
+    def _on_register_lookup(self) -> None:
+        from PySide6.QtWidgets import QInputDialog
+
+        text, ok = QInputDialog.getText(
+            self,
+            "Register Lookup",
+            "Register name (e.g. RCC_PLLCFGR, GPIOA_MODER):",
+        )
+        if ok and text.strip():
+            dialog = RegisterVisualizer(text.strip(), self)
+            dialog.exec()
 
     def _format_pillars(self, pillars: dict) -> str:
         lines = []

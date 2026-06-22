@@ -101,6 +101,25 @@ QPushButton#quit_button:pressed {
     color: #1e1e2e;
 }
 
+QPushButton#reg_button {
+    background-color: transparent;
+    color: #a6e3a1;
+    border: 1px solid #a6e3a1;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#reg_button:hover {
+    background-color: #a6e3a1;
+    color: #1e1e2e;
+}
+
+QPushButton#reg_button:pressed {
+    background-color: #94e2d5;
+    color: #1e1e2e;
+}
+
 QComboBox {
     background-color: #313244;
     color: #cdd6f4;

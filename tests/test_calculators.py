@@ -151,9 +151,9 @@ class TestTimerPwm:
 
 
 class TestRegistry:
-    def test_registers_all_five(self, registry):
+    def test_registers_all_calculators(self, registry):
         calcs = registry._calculators
-        assert len(calcs) == 5
+        assert len(calcs) == 6
 
     def test_find_for_query_clock(self, registry):
         calcs = registry.find_for_query("configure clock 180 mhz")
@@ -173,3 +173,74 @@ class TestRegistry:
         calc = ClockPllCalculator()
         assert calc.handles("configure the PLL for 180 MHz")
         assert not calc.handles("configure GPIO pin")
+
+    def test_find_for_query_bitmask(self, registry):
+        calcs = registry.find_for_query("set bit 5 of GPIOA->ODR")
+        names = [c.name for c in calcs]
+        assert "bit_mask" in names
+
+
+class TestBitMask:
+    def test_set_single_bit(self, registry):
+        r = registry.calculate("F446RE", "set bit 23 of RCC->CR")
+        assert r is not None
+        assert r["calculator"] == "bit_mask"
+        assert r["operation"] == "set"
+        assert r["bit_start"] == 23
+        assert r["bit_end"] == 23
+        assert r["mask"] == "0x800000"
+        assert "|=" in r["c_statement"]
+        assert "1U << 23" in r["c_statement"]
+
+    def test_clear_bit_range(self, registry):
+        r = registry.calculate("F446RE", "clear bits 10-11 of GPIOA->MODER")
+        assert r is not None
+        assert r["operation"] == "clear"
+        assert r["bit_start"] == 10
+        assert r["bit_end"] == 11
+        assert r["mask"] == "0xC00"
+        assert "&=" in r["c_statement"]
+        assert "~" in r["c_statement"]
+
+    def test_toggle_bit(self, registry):
+        r = registry.calculate("F446RE", "toggle bit 5 of GPIOA->ODR")
+        assert r is not None
+        assert r["operation"] == "toggle"
+        assert r["bit_start"] == 5
+        assert "^=" in r["c_statement"]
+
+    def test_set_with_value(self, registry):
+        r = registry.calculate("F446RE", "set bits 10-11 of GPIOA_MODER to 01")
+        assert r is not None
+        assert r["operation"] == "set"
+        assert r["value"] == "0b01"
+        assert "0x400" in r["value_shifted"]
+        assert "& ~" in r["c_statement"]
+        assert "|" in r["c_statement"]
+
+    def test_set_with_hex_value(self, registry):
+        r = registry.calculate("F446RE", "set bits 20-23 of RCC->CFGR to 0x5")
+        assert r is not None
+        assert "5U" in r["c_statement"]
+        assert "<< 20" in r["c_statement"]
+
+    def test_set_with_binary_value(self, registry):
+        r = registry.calculate("F446RE", "set bits 0-3 of GPIOB->MODER to 0b0010")
+        assert r is not None
+        assert r["value"] == "0b0010"
+        assert "2U" in r["c_statement"]
+
+    def test_no_match_for_non_bitwise_query(self, registry):
+        r = registry.calculate("F446RE", "configure the system clock")
+        assert r is None or r["calculator"] != "bit_mask"
+
+    def test_mask_binary_representation(self, registry):
+        r = registry.calculate("F446RE", "set bit 31 of RCC->CR")
+        assert r is not None
+        assert r["mask"] == "0x80000000"
+        assert "1" in r["mask_binary"]
+
+    def test_register_name_extraction(self, registry):
+        r = registry.calculate("F446RE", "set bit 0 of RCC_CR")
+        assert r is not None
+        assert "RCC_CR" in r["c_statement"]
