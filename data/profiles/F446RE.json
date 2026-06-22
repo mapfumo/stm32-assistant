@@ -2,6 +2,7 @@
   "part": "F446RE",
   "family": "F4",
   "core": "Cortex-M4F",
+  "manual_pdf": "rm0390-stm32f446xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf",
   "max_sysclk_mhz": 180,
   "vco": { "min_mhz": 100, "max_mhz": 432 },
   "vco_input": { "min_mhz": 1, "max_mhz": 2, "recommended_mhz": 2 },

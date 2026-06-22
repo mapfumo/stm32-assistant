@@ -2,6 +2,7 @@
   "part": "WL5x",
   "family": "WL",
   "core": "Cortex-M4F",
+  "manual_pdf": "rm0453-stm32wl5x-advanced-armbased-32bit-mcus-with-subghz-radio-solution-stmicroelectronics.pdf",
   "max_sysclk_mhz": 48,
   "vco": { "min_mhz": 96, "max_mhz": 384 },
   "vco_input": { "min_mhz": 4, "max_mhz": 16, "recommended_mhz": 8 },
