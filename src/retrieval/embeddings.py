@@ -34,7 +34,7 @@ class EmbeddingIndex:
         self._dim: int | None = None
 
     def _embed_one(self, text: str) -> list[float]:
-        text = text[:8000]
+        text = text[:2000]
         if not text.strip():
             return [0.0] * (self._dim or 768)
         last_err: Exception | None = None
