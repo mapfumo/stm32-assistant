@@ -65,7 +65,7 @@ class CSyntaxHighlighter(QSyntaxHighlighter):
             if fmt:
                 self.setFormat(value, len(value), fmt)
 
-    def _find_format(self, token_type) -> QTextCharFormat:
+    def _find_format(self, token_type) -> QTextCharFormat | None:
         t = token_type
         while t is not None:
             if t in self._formats:

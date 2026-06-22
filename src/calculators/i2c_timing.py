@@ -68,13 +68,13 @@ class I2cTimingCalculator(Calculator):
             "error_pct": round(((actual_hz - target_hz) / target_hz) * 100, 3),
         }
 
-    def _calc_v2(self, name: str, apb_clock_hz: int, target_khz: int) -> dict[str, Any]:
+    def _calc_v2(self, name: str, apb_clock_hz: int, target_khz: int) -> dict[str, Any] | None:
         target_hz = target_khz * 1000
         t_i2c_ns = 1_000_000_000 / target_hz
         t_sync_ns = 250
         presc_max = 15
 
-        best = None
+        best: dict[str, Any] | None = None
         for presc in range(presc_max + 1):
             t_presc_ns = (presc + 1) * 250
             if t_presc_ns > t_i2c_ns:
@@ -103,6 +103,6 @@ class I2cTimingCalculator(Calculator):
                     | (scl_low << 8)
                     | scl_high,
                     "actual_hz": round(actual_hz),
-                    "error_pct": round(error, 3),
+                    "error_pct": float(round(error, 3)),
                 }
         return best
