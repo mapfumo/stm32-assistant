@@ -79,8 +79,7 @@ class StreamingQueryWorker(QThread):
 
     def run(self) -> None:
         accumulated = ""
-        token_count = 0
-        first_token_time: float | None = None
+        chunk_count = 0
         start_time = time.perf_counter()
 
         try:
@@ -112,10 +111,8 @@ class StreamingQueryWorker(QThread):
                     if "calculator" in data:
                         self.calculator_ready.emit(data["calculator"])
                     elif "chunk" in data:
-                        if first_token_time is None:
-                            first_token_time = time.perf_counter()
                         accumulated += data["chunk"]
-                        token_count += max(1, len(data["chunk"]) // 4)
+                        chunk_count += 1
                         self.chunk_ready.emit(data["chunk"])
                     elif data.get("done"):
                         break
@@ -125,9 +122,8 @@ class StreamingQueryWorker(QThread):
 
             end_time = time.perf_counter()
             total_time = end_time - start_time
-            gen_time = end_time - (first_token_time or start_time)
 
-            tok_per_sec = token_count / gen_time if gen_time > 0 else 0
+            tok_per_sec = chunk_count / total_time if total_time > 0 else 0
 
             result = self._parse_accumulated(accumulated)
             self.status_update.emit("Response received.")
@@ -136,8 +132,7 @@ class StreamingQueryWorker(QThread):
             self.stats_ready.emit(
                 {
                     "total_time_s": round(total_time, 2),
-                    "gen_time_s": round(gen_time, 2),
-                    "tokens": token_count,
+                    "tokens": chunk_count,
                     "tok_per_sec": round(tok_per_sec, 1),
                 }
             )

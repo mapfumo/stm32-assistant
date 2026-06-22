@@ -475,8 +475,8 @@ class MainWindow(QMainWindow):
     def _on_stats(self, stats: dict) -> None:
         tps = stats.get("tok_per_sec", 0)
         total = stats.get("total_time_s", 0)
-        tokens = stats.get("tokens", 0)
-        self.stats_label.setText(f"{tokens} tok | {tps:.1f} tok/s | {total:.1f}s")
+        chunks = stats.get("tokens", 0)
+        self.stats_label.setText(f"{chunks} chunks | {tps:.1f} ch/s | {total:.1f}s")
 
     def _refresh_models(self) -> None:
         import httpx
