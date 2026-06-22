@@ -1,0 +1,54 @@
+{
+  "part": "F446RE",
+  "family": "F4",
+  "core": "Cortex-M4F",
+  "max_sysclk_mhz": 180,
+  "vco": { "min_mhz": 100, "max_mhz": 432 },
+  "vco_input": { "min_mhz": 1, "max_mhz": 2, "recommended_mhz": 2 },
+  "pll": {
+    "m_range": [2, 63],
+    "n_range": [50, 432],
+    "p_values": [2, 4, 6, 8],
+    "q_range": [2, 15]
+  },
+  "hse_default_mhz": 8,
+  "flash_latency_table": [
+    { "max_sysclk_mhz": 30, "latency_ws": 0 },
+    { "max_sysclk_mhz": 60, "latency_ws": 1 },
+    { "max_sysclk_mhz": 90, "latency_ws": 2 },
+    { "max_sysclk_mhz": 120, "latency_ws": 3 },
+    { "max_sysclk_mhz": 150, "latency_ws": 4 },
+    { "max_sysclk_mhz": 180, "latency_ws": 5 }
+  ],
+  "peripherals": {
+    "usart": [
+      { "name": "USART1", "apb": "APB2", "max_clock_mhz": 90 },
+      { "name": "USART2", "apb": "APB1", "max_clock_mhz": 45 },
+      { "name": "USART3", "apb": "APB1", "max_clock_mhz": 45 },
+      { "name": "UART4",  "apb": "APB1", "max_clock_mhz": 45 },
+      { "name": "UART5",  "apb": "APB1", "max_clock_mhz": 45 },
+      { "name": "USART6", "apb": "APB2", "max_clock_mhz": 90 }
+    ],
+    "i2c": [
+      { "name": "I2C1", "apb": "APB1", "family": "v1", "max_clock_mhz": 45 },
+      { "name": "I2C2", "apb": "APB1", "family": "v1", "max_clock_mhz": 45 },
+      { "name": "I2C3", "apb": "APB1", "family": "v1", "max_clock_mhz": 45 }
+    ],
+    "adc": [
+      { "name": "ADC1", "bits": 12, "max_ksps": 2400, "apb": "APB2" },
+      { "name": "ADC2", "bits": 12, "max_ksps": 2400, "apb": "APB2" },
+      { "name": "ADC3", "bits": 12, "max_ksps": 2400, "apb": "APB2" }
+    ],
+    "timer": [
+      { "name": "TIM1",  "type": "advanced",   "apb": "APB2", "max_clock_mhz": 180 },
+      { "name": "TIM2",  "type": "general",    "apb": "APB1", "max_clock_mhz": 90  },
+      { "name": "TIM3",  "type": "general",    "apb": "APB1", "max_clock_mhz": 90  },
+      { "name": "TIM4",  "type": "general",    "apb": "APB1", "max_clock_mhz": 90  },
+      { "name": "TIM5",  "type": "general",    "apb": "APB1", "max_clock_mhz": 90  },
+      { "name": "TIM8",  "type": "advanced",   "apb": "APB2", "max_clock_mhz": 180 },
+      { "name": "TIM9",  "type": "general",    "apb": "APB2", "max_clock_mhz": 180 },
+      { "name": "TIM10", "type": "general",    "apb": "APB2", "max_clock_mhz": 180 },
+      { "name": "TIM11", "type": "general",    "apb": "APB2", "max_clock_mhz": 180 }
+    ]
+  }
+}
