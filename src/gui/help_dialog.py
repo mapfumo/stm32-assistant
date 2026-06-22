@@ -45,6 +45,33 @@ of any register in the database. Shows bit-field names, offsets, reset values,
 and descriptions — pulled from the official reference manual, no LLM involved.</p>
 <p>Try: <code>RCC_PLLCFGR</code>, <code>RCC_CR</code>, <code>GPIOA_MODER</code></p>
 
+<h3 style="color:#cba6f7;">Clock Tree Visualizer</h3>
+<p>Click the purple <b>Clock Tree</b> button to see a visual diagram of the
+clock tree with computed frequencies on each node. Shows the full path:
+HSE → PLLM → VCO Input → PLLN → VCO → PLLP → SYSCLK → AHB → APB1/APB2.</p>
+<p>Ask a clock query first (e.g. <code>configure clock for 180 MHz</code>),
+then click Clock Tree to see the visual flow.</p>
+
+<h3 style="color:#f38ba8;">Peripheral Troubleshooter</h3>
+<p>Click the red <b>Troubleshoot</b> button and select a peripheral to get
+a step-by-step diagnostic checklist. Each step shows:</p>
+<ul>
+<li>What to check (e.g. "Peripheral clock enabled")</li>
+<li>Why it matters (detailed explanation)</li>
+<li>Which register to read (e.g. RCC->APB1ENR)</li>
+<li>How to test it (expected values)</li>
+</ul>
+<p>Covers: USART, I2C, SPI, GPIO, Clock/PLL, Timer/PWM, ADC.</p>
+<p>This teaches <b>debugging methodology</b> — the most valuable skill for
+embedded engineers. Follow the steps in order to isolate the problem.</p>
+
+<h3 style="color:#94e2d5;">Query History Sidebar</h3>
+<p>The left sidebar shows your last 50 queries. Double-click any entry to
+re-run it. Click the <b>★</b> button to star important queries — starred
+queries appear at the top. Click <b>Clear</b> to wipe history.</p>
+<p>History is saved to <code>data/query_history.json</code> and persists
+between sessions.</p>
+
 <h3 style="color:#89b4fa;">Example Queries</h3>
 <table style="color:#cdd6f4;">
 <tr><td style="color:#fab387;">Clock PLL</td><td><code>configure system clock for 180 MHz using HSE 8 MHz</code></td></tr>

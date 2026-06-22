@@ -16,9 +16,14 @@ math for clock/baud/timing calculations.
 5. [Indexing PDFs](#indexing-pdfs)
 6. [Supported Chips](#supported-chips)
 7. [Asking Questions](#asking-questions)
-8. [API Reference](#api-reference)
-9. [Configuration](#configuration)
-10. [Testing](#testing)
+8. [GUI Features](#gui-features)
+9. [Clock Tree Visualizer](#clock-tree-visualizer)
+10. [Peripheral Troubleshooter](#peripheral-troubleshooter)
+11. [Register Visualizer](#register-visualizer)
+12. [Query History](#query-history)
+13. [API Reference](#api-reference)
+14. [Configuration](#configuration)
+15. [Testing](#testing)
 11. [Troubleshooting](#troubleshooting)
 
 ---
@@ -243,6 +248,113 @@ curl http://localhost:8000/api/registers/RCC_PLLCFGR
 - Include the target frequency/baud/speed for calculator activation
 - Mention the chip family if querying about family-specific behavior
 - For register-level questions, include the register name (e.g. "RCC_PLLCFGR")
+- For bitwise operations: "set bits 10-11 of GPIOA_MODER to 01"
+
+---
+
+## GUI Features
+
+The desktop GUI includes several tools beyond the query box:
+
+| Button | Color | Description |
+|---|---|---|
+| **Ask** | Blue | Submit query (or press Enter) |
+| **Clock Tree** | Purple | Visual clock flow diagram with computed frequencies |
+| **Troubleshoot** | Red | Step-by-step peripheral diagnostic checklist |
+| **Help** | Blue | In-app quick guide for all features |
+| **Register Lookup** | Green | 32-bit register bit-field visualizer |
+| **Quit** | Red | Close the application |
+
+### Deterministic Math Bar
+
+When a calculator matches your query, an orange bar appears showing the exact
+computed values injected into the LLM prompt. This proves the math is correct
+before the LLM even starts generating code.
+
+### Streaming Display
+
+Code appears live in the HAL tab as the LLM generates it. When complete, all
+three tabs (HAL/LL/Register), pillars, and pedagogy are populated.
+
+---
+
+## Clock Tree Visualizer
+
+Click the **Clock Tree** button to see a visual diagram of the clock tree
+with computed frequencies on each node:
+
+```
+HSE 8MHz → /M=4 → 2MHz → ×N=180 → 360MHz VCO → /P=2 → 180MHz SYSCLK
+                                                              ↓
+                                          AHB /1 → 180MHz HCLK
+                                                              ↓
+                                              APB1 /4 → 45MHz | APB2 /2 → 90MHz
+```
+
+**Usage:**
+1. Ask a clock-related query first (e.g. "configure clock for 180 MHz")
+2. Click the purple **Clock Tree** button
+3. The diagram shows the full clock path with your exact computed values
+
+This visual helps you understand *why* PLLM=4, *where* 45MHz comes from, and
+how the clock tree branches to peripherals.
+
+---
+
+## Peripheral Troubleshooter
+
+Click the red **Troubleshoot** button and select a peripheral to get a
+step-by-step diagnostic checklist. Each step includes:
+
+- **What to check** (e.g. "Peripheral clock enabled")
+- **Why it matters** (detailed explanation)
+- **Which register to read** (e.g. `RCC->APB1ENR`)
+- **How to test it** (expected values)
+
+**Supported peripherals:**
+
+| Peripheral | Steps | Common Issues Covered |
+|---|---|---|
+| USART/UART | 8 | Clock enable, GPIO AF, baud, UE/TE/RE, ORE, NVIC |
+| I2C | 8 | Clock enable, AF open-drain, pull-ups, timing, PE, address, BUSY, NACK |
+| SPI | 8 | Clock enable, AF, SPE, CPOL/CPHA, baud, DFF, RXNE, NSS |
+| GPIO | 6 | Clock enable, MODER, OTYPER, PUPDR, bit math, ODR vs BSRR |
+| Clock/PLL | 8 | HSERDY, PLLM, VCO range, PLLP, flash latency, PLLRDY, prescalers, VOS |
+| Timer/PWM | 8 | Clock enable, PSC/ARR, CCMR PWM mode, CCER, MOE, CEN, AF, CCR |
+| ADC | 8 | Clock enable, ADON, analog mode, channel, sample time, EOC, calibration, VREF |
+
+This is a **deterministic knowledge base** — not LLM-generated. The steps are
+curated from common STM32 debugging experience and the reference manual.
+
+---
+
+## Register Visualizer
+
+Click the green **Register Lookup** button and type a register name to see
+a 32-bit grid visualization with color-coded bit fields and a legend showing
+each field's name, bit range, and description.
+
+**Usage:**
+```
+Type: RCC_PLLCFGR    → shows PLLM, PLLN, PLLP, PLLQ, PLLR, PLLSRC fields
+Type: RCC_CR         → shows PLLON, PLLRDY, HSEON, HSERDY, HSEBYP, CSSON, etc.
+Type: GPIOA_MODER    → shows port mode bits
+```
+
+Works with partial names too — `RCC_PLL` will match `RCC_PLLCFGR`.
+
+Data comes from the 555 registers extracted from the reference manuals.
+
+---
+
+## Query History
+
+The left sidebar shows your last 50 queries with chip and date.
+
+- **Double-click** any entry to reload it into the query box
+- Click the **★** button to star important queries (starred items appear at top)
+- Click **Clear** to wipe all history
+- History persists between sessions in `data/query_history.json`
 
 ---
 

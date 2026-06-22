@@ -94,13 +94,28 @@ FastAPI application with routes:
 
 ### GUI (`src/gui/`)
 
-PySide6 desktop application:
+PySide6 desktop application with dark theme (Catppuccin Mocha):
+- **History sidebar** — last 50 queries with star/favorite support, persisted to JSON
 - Chip selector, language radio (C/C++), LLM backend dropdown
-- Query input with Ask button
+- Query input with Ask button (Enter to submit, Shift+Enter for newline)
+- **Deterministic math bar** — shows computed calculator values before LLM responds
+- **Streaming display** — tokens appear live as the LLM generates
 - Three tabbed code panels (HAL/LL/Register) with C syntax highlighting
   (Pygments + QSyntaxHighlighter)
 - Expert pillars and pedagogy panels below
+- **Clock Tree Visualizer** — visual diagram of HSE → PLL → SYSCLK → AHB/APB
+- **Register Visualizer** — 32-bit grid showing bit fields with descriptions
+- **Peripheral Troubleshooter** — step-by-step diagnostic checklists for
+  USART, I2C, SPI, GPIO, Clock, Timer, ADC
+- **Help dialog** — built-in quick guide for all features
 - Background QThread HTTP worker for non-blocking queries
+
+### Troubleshooter (`src/engine/troubleshooter.py`)
+
+Deterministic peripheral diagnostic engine. Not LLM-based — uses a curated
+knowledge base of common issues for each peripheral type. Returns numbered
+steps with: what to check, why it matters, which register to read, and how
+to test it. Covers 7 peripheral categories with 6-8 steps each.
 
 ## Data flow
 
@@ -122,3 +137,4 @@ PySide6 desktop application:
   - `vec_pages` virtual table (sqlite-vec, 768-dim embeddings)
 - `data/profiles/<PART>.json` — chip-specific parameters
 - `data/pdfs/` — source reference manual PDFs
+- `data/query_history.json` — persisted query history with starred favorites

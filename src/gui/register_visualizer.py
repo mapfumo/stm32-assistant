@@ -72,6 +72,8 @@ class RegisterVisualizer(QDialog):
         self._load_register()
         self._init_ui()
 
+    _register_data: dict | None = None
+
     def _load_register(self) -> None:
         conn = get_connection()
         try:
@@ -179,7 +181,7 @@ class RegisterVisualizer(QDialog):
         for bit_field in bits:
             bit_str = bit_field.get("bits", "")
             start, end = self._parse_bit_range(bit_str)
-            if start is None:
+            if start is None or end is None:
                 continue
             for b in range(start, end + 1):
                 field_map[b] = {

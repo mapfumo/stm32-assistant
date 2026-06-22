@@ -19,7 +19,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.engine.troubleshooter import Troubleshooter
+from src.gui.clock_tree_widget import ClockTreeDialog
 from src.gui.help_dialog import HelpDialog
+from src.gui.history_sidebar import HistorySidebar
 from src.gui.register_visualizer import RegisterVisualizer
 from src.gui.syntax import CSyntaxHighlighter
 from src.gui.theme import DARK_THEME_QSS
@@ -70,23 +73,35 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.api_url = api_url
         self.worker: StreamingQueryWorker | None = None
+        self.troubleshooter = Troubleshooter()
         self._loading_dots = 0
         self._loading_timer = QTimer(self)
         self._loading_timer.timeout.connect(self._update_loading)
         self._streaming = False
+        self._last_calc_output: dict | None = None
         self._init_ui()
         self._check_api_health()
 
     def _init_ui(self) -> None:
         self.setWindowTitle("STM32 Assistant")
-        self.resize(1200, 850)
+        self.resize(1400, 850)
         self.setStyleSheet(DARK_THEME_QSS)
 
         central = QWidget()
         self.setCentralWidget(central)
-        layout = QVBoxLayout(central)
+        main_layout = QHBoxLayout(central)
+        main_layout.setSpacing(0)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+
+        self.history_sidebar = HistorySidebar()
+        self.history_sidebar.query_selected.connect(self._on_history_selected)
+        main_layout.addWidget(self.history_sidebar)
+
+        content = QWidget()
+        layout = QVBoxLayout(content)
         layout.setSpacing(10)
         layout.setContentsMargins(12, 12, 12, 12)
+        main_layout.addWidget(content, 1)
 
         layout.addWidget(self._build_header())
 
@@ -246,6 +261,16 @@ class MainWindow(QMainWindow):
 
         layout.addStretch()
 
+        clock_btn = QPushButton("Clock Tree")
+        clock_btn.setObjectName("clock_button")
+        clock_btn.clicked.connect(self._on_clock_tree)
+        layout.addWidget(clock_btn)
+
+        troubleshoot_btn = QPushButton("Troubleshoot")
+        troubleshoot_btn.setObjectName("troubleshoot_button")
+        troubleshoot_btn.clicked.connect(self._on_troubleshoot)
+        layout.addWidget(troubleshoot_btn)
+
         help_button = QPushButton("Help")
         help_button.setObjectName("help_button")
         help_button.clicked.connect(self._on_help)
@@ -330,6 +355,8 @@ class MainWindow(QMainWindow):
         chip = self.chip_combo.currentText()
         language = "C" if self.lang_c_radio.isChecked() else "C++"
 
+        self.history_sidebar.add_entry(query, chip, language)
+
         self.ask_button.setEnabled(False)
         self.query_input.setEnabled(False)
         self._start_loading()
@@ -371,6 +398,7 @@ class MainWindow(QMainWindow):
         self.loading_label.setText("")
 
     def _on_calculator(self, calc: dict) -> None:
+        self._last_calc_output = calc
         calc_name = calc.get("calculator", "unknown")
         parts = []
         for key, value in calc.items():
@@ -434,6 +462,168 @@ class MainWindow(QMainWindow):
         if ok and text.strip():
             dialog = RegisterVisualizer(text.strip(), self)
             dialog.exec()
+
+    def _on_clock_tree(self) -> None:
+        if not self._last_calc_output:
+            from src.calculators import default_registry
+
+            reg = default_registry()
+            chip = self.chip_combo.currentText()
+            query = self.query_input.toPlainText().strip() or "configure clock for 180 MHz"
+            result = reg.calculate(chip, query)
+            if result:
+                self._last_calc_output = result
+
+        if self._last_calc_output and "calculator" in self._last_calc_output:
+            if "pll" in self._last_calc_output.get("calculator", "") or "clock" in str(
+                self._last_calc_output.get("calculator", "")
+            ):
+                dialog = ClockTreeDialog(self._last_calc_output, self)
+                dialog.exec()
+            else:
+                QMessageBox.information(
+                    self,
+                    "Clock Tree",
+                    "The last calculation was not a clock/PLL calculation.\n"
+                    "Ask a clock-related query first (e.g. 'configure clock for 180 MHz').",
+                )
+        else:
+            QMessageBox.information(
+                self,
+                "Clock Tree",
+                "No clock calculation available.\n"
+                "Ask a clock-related query first (e.g. 'configure clock for 180 MHz').",
+            )
+
+    def _on_troubleshoot(self) -> None:
+        from PySide6.QtWidgets import QInputDialog
+
+        items = ["USART / UART", "I2C", "SPI", "GPIO", "Clock / PLL", "Timer / PWM", "ADC"]
+        item, ok = QInputDialog.getItem(
+            self,
+            "Peripheral Troubleshooter",
+            "Select a peripheral to diagnose:",
+            items,
+            0,
+            False,
+        )
+        if not ok:
+            return
+
+        query_map = {
+            "USART / UART": "usart not working",
+            "I2C": "i2c not working",
+            "SPI": "spi not working",
+            "GPIO": "gpio not working",
+            "Clock / PLL": "clock not working",
+            "Timer / PWM": "pwm not working",
+            "ADC": "adc not working",
+        }
+        query = query_map.get(item, item.lower())
+        chip = self.chip_combo.currentText()
+
+        result = self.troubleshooter.diagnose(chip, query)
+        if not result:
+            QMessageBox.information(self, "Troubleshoot", f"No troubleshooting guide for: {item}")
+            return
+
+        self._show_troubleshoot_result(result)
+
+    def _show_troubleshoot_result(self, result: dict) -> None:
+        from PySide6.QtWidgets import QDialog, QScrollArea
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle(f"Troubleshooter: {result['peripheral'].upper()}")
+        dialog.setMinimumWidth(700)
+        dialog.setMinimumHeight(500)
+        dialog.setStyleSheet(DARK_THEME_QSS)
+
+        layout = QVBoxLayout(dialog)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        header = QLabel(
+            f"  Troubleshooting Guide: {result['peripheral'].upper()} on {result['chip']}"
+        )
+        header.setStyleSheet(
+            "background: #181825; color: #f38ba8; font-size: 16px;"
+            " font-weight: bold; padding: 12px 16px; border-bottom: 1px solid #313244;"
+        )
+        layout.addWidget(header)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("QScrollArea { border: none; background: #1e1e2e; }")
+
+        content = QWidget()
+        content.setStyleSheet("background: #1e1e2e; padding: 16px;")
+        content_layout = QVBoxLayout(content)
+        content_layout.setSpacing(12)
+
+        intro = QLabel(
+            f"<p>Follow these <b>{result['step_count']} steps</b> in order. "
+            f"Each step includes the register to check and how to test it.</p>"
+        )
+        intro.setStyleSheet("color: #a6adc8; font-size: 13px;")
+        intro.setWordWrap(True)
+        content_layout.addWidget(intro)
+
+        for i, step in enumerate(result["steps"], 1):
+            step_widget = QFrame()
+            step_widget.setStyleSheet(
+                "QFrame { background: #181825; border-radius: 8px; border: 1px solid #313244; padding: 8px; }"
+            )
+            step_layout = QVBoxLayout(step_widget)
+            step_layout.setContentsMargins(12, 10, 12, 12)
+            step_layout.setSpacing(4)
+
+            check_label = QLabel(f"<b style='color:#fab387;'>Step {i}: {step['check']}</b>")
+            check_label.setStyleSheet("font-size: 14px;")
+            check_label.setWordWrap(True)
+            step_layout.addWidget(check_label)
+
+            detail_label = QLabel(step["detail"])
+            detail_label.setStyleSheet("color: #cdd6f4; font-size: 12px;")
+            detail_label.setWordWrap(True)
+            step_layout.addWidget(detail_label)
+
+            reg_label = QLabel(f"<code style='color:#89b4fa;'>Register: {step['register']}</code>")
+            reg_label.setStyleSheet("font-size: 11px; font-family: monospace;")
+            step_layout.addWidget(reg_label)
+
+            test_label = QLabel(f"<i style='color:#a6e3a1;'>Test: {step['test']}</i>")
+            test_label.setStyleSheet("font-size: 11px;")
+            test_label.setWordWrap(True)
+            step_layout.addWidget(test_label)
+
+            content_layout.addWidget(step_widget)
+
+        content_layout.addStretch()
+        scroll.setWidget(content)
+        layout.addWidget(scroll)
+
+        btn_layout = QHBoxLayout()
+        btn_layout.addStretch()
+        close_btn = QPushButton("Close")
+        close_btn.setObjectName("quit_button")
+        close_btn.setFixedWidth(100)
+        close_btn.clicked.connect(dialog.accept)
+        btn_layout.addWidget(close_btn)
+        btn_layout.setContentsMargins(16, 12, 16, 16)
+        layout.addLayout(btn_layout)
+
+        dialog.exec()
+
+    def _on_history_selected(self, query: str, chip: str, language: str) -> None:
+        self.query_input.setPlainText(query)
+        for i in range(self.chip_combo.count()):
+            if self.chip_combo.itemText(i) == chip:
+                self.chip_combo.setCurrentIndex(i)
+                break
+        if language == "C++":
+            self.lang_cpp_radio.setChecked(True)
+        else:
+            self.lang_c_radio.setChecked(True)
 
     def _on_help(self) -> None:
         dialog = HelpDialog(self)

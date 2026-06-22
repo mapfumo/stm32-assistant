@@ -139,6 +139,44 @@ QPushButton#help_button:pressed {
     color: #1e1e2e;
 }
 
+QPushButton#clock_button {
+    background-color: transparent;
+    color: #cba6f7;
+    border: 1px solid #cba6f7;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#clock_button:hover {
+    background-color: #cba6f7;
+    color: #1e1e2e;
+}
+
+QPushButton#clock_button:pressed {
+    background-color: #b4befe;
+    color: #1e1e2e;
+}
+
+QPushButton#troubleshoot_button {
+    background-color: transparent;
+    color: #f38ba8;
+    border: 1px solid #f38ba8;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#troubleshoot_button:hover {
+    background-color: #f38ba8;
+    color: #1e1e2e;
+}
+
+QPushButton#troubleshoot_button:pressed {
+    background-color: #eba0ac;
+    color: #1e1e2e;
+}
+
 QComboBox {
     background-color: #313244;
     color: #cdd6f4;
