@@ -25,18 +25,14 @@ def test_extract_finds_rcc_pllcfgr(extractor, f446_pdf):
 
 
 def test_bit_field_parsing(extractor, f446_pdf):
-    import pdfplumber
-
-    with pdfplumber.open(str(f446_pdf)) as pdf:
-        page = pdf.pages[127]
-        recs = extractor._extract_from_page(page, f446_pdf.name, 128)
-        assert len(recs) == 1
-        r = recs[0]
-        assert r.name == "RCC_PLLCFGR"
-        assert len(r.bits) > 0
-        for b in r.bits:
-            assert b.bits
-            assert b.name
+    records = extractor.extract_from_pdf(f446_pdf, max_pages=130)
+    pll = [r for r in records if r.name == "RCC_PLLCFGR"]
+    assert len(pll) == 1
+    r = pll[0]
+    assert len(r.bits) > 0
+    for b in r.bits:
+        assert b.bits
+        assert b.name
 
 
 def test_persist_to_db(extractor, tmp_db, f446_pdf):

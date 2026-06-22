@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.gui.help_dialog import HelpDialog
 from src.gui.register_visualizer import RegisterVisualizer
 from src.gui.syntax import CSyntaxHighlighter
 from src.gui.theme import DARK_THEME_QSS
@@ -182,9 +183,12 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(12, 6, 12, 6)
         layout.setSpacing(8)
 
-        icon = QLabel("CALC")
+        icon = QLabel("DETERMINISTIC MATH")
         icon.setObjectName("calc_icon")
         layout.addWidget(icon)
+
+        layout.addWidget(QLabel("→"))
+        layout.setSpacing(4)
 
         self.calc_label = QLabel("")
         self.calc_label.setObjectName("calc_label")
@@ -241,6 +245,11 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.llm_combo)
 
         layout.addStretch()
+
+        help_button = QPushButton("Help")
+        help_button.setObjectName("help_button")
+        help_button.clicked.connect(self._on_help)
+        layout.addWidget(help_button)
 
         reg_button = QPushButton("Register Lookup")
         reg_button.setObjectName("reg_button")
@@ -425,6 +434,10 @@ class MainWindow(QMainWindow):
         if ok and text.strip():
             dialog = RegisterVisualizer(text.strip(), self)
             dialog.exec()
+
+    def _on_help(self) -> None:
+        dialog = HelpDialog(self)
+        dialog.exec()
 
     def _format_pillars(self, pillars: dict) -> str:
         lines = []

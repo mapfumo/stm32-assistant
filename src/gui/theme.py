@@ -120,6 +120,25 @@ QPushButton#reg_button:pressed {
     color: #1e1e2e;
 }
 
+QPushButton#help_button {
+    background-color: transparent;
+    color: #89b4fa;
+    border: 1px solid #89b4fa;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#help_button:hover {
+    background-color: #89b4fa;
+    color: #1e1e2e;
+}
+
+QPushButton#help_button:pressed {
+    background-color: #74c7ec;
+    color: #1e1e2e;
+}
+
 QComboBox {
     background-color: #313244;
     color: #cdd6f4;
@@ -298,8 +317,8 @@ QLabel#calc_icon {
     color: #1e1e2e;
     background: #fab387;
     border-radius: 4px;
-    padding: 2px 8px;
-    font-size: 11px;
+    padding: 2px 10px;
+    font-size: 10px;
     font-weight: bold;
 }
 

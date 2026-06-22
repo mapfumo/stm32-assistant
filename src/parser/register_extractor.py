@@ -72,38 +72,73 @@ class RegisterExtractor:
         records: list[RegisterRecord] = []
         with pdfplumber.open(str(pdf_path)) as pdf:
             limit = len(pdf.pages) if max_pages is None else min(max_pages, len(pdf.pages))
+            page_texts: list[str] = []
             for i in range(limit):
                 page = pdf.pages[i]
-                recs = self._extract_from_page(page, pdf_path.name, i + 1)
-                records.extend(recs)
+                text = page.extract_text() or ""
+                page_texts.append(text)
+
+            for i in range(limit):
+                text = page_texts[i]
+                if not text:
+                    continue
+
+                register_name = self._find_register_name(text)
+                if not register_name:
+                    continue
+
+                offset = self._find_first(text, OFFSET_RE)
+                reset_value = self._find_first(text, RESET_VALUE_RE)
+                bits = self._extract_bit_fields(text)
+
+                for j in range(i + 1, min(i + 4, limit)):
+                    next_text = page_texts[j]
+                    if not next_text:
+                        continue
+
+                    title_m = REGISTER_TITLE_RE.search(next_text)
+                    if title_m:
+                        before_title = next_text[: title_m.start()]
+                        if before_title.strip():
+                            extra_bits = self._extract_bit_fields(before_title)
+                            if extra_bits:
+                                bits.extend(extra_bits)
+                        break
+
+                    extra_bits = self._extract_bit_fields(next_text)
+                    if extra_bits:
+                        bits.extend(extra_bits)
+                    if not offset:
+                        offset = self._find_first(next_text, OFFSET_RE)
+                    if not reset_value:
+                        reset_value = self._find_first(next_text, RESET_VALUE_RE)
+
+                bits = self._dedupe_bits(bits)
+
+                if not bits and not reset_value and not offset:
+                    continue
+
+                rec = RegisterRecord(
+                    name=register_name,
+                    pdf=pdf_path.name,
+                    page=i + 1,
+                    offset=offset,
+                    reset_value=reset_value,
+                    description=self._extract_short_description(text, register_name),
+                    bits=bits,
+                )
+                records.append(rec)
         return records
 
-    def _extract_from_page(self, page, pdf_name: str, page_num: int) -> list[RegisterRecord]:
-        text = page.extract_text() or ""
-        if not text:
-            return []
-
-        register_name = self._find_register_name(text)
-        if not register_name:
-            return []
-
-        offset = self._find_first(text, OFFSET_RE)
-        reset_value = self._find_first(text, RESET_VALUE_RE)
-        bits = self._extract_bit_fields(text)
-
-        if not bits and not reset_value and not offset:
-            return []
-
-        rec = RegisterRecord(
-            name=register_name,
-            pdf=pdf_name,
-            page=page_num,
-            offset=offset,
-            reset_value=reset_value,
-            description=self._extract_short_description(text, register_name),
-            bits=bits,
-        )
-        return [rec]
+    def _dedupe_bits(self, bits: list[BitField]) -> list[BitField]:
+        seen: set[str] = set()
+        out: list[BitField] = []
+        for b in bits:
+            key = f"{b.bits}_{b.name}"
+            if key not in seen:
+                seen.add(key)
+                out.append(b)
+        return out
 
     def _find_register_name(self, text: str) -> str | None:
         m = REGISTER_TITLE_RE.search(text)
