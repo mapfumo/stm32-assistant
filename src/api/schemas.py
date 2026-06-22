@@ -9,6 +9,7 @@ class QueryRequest(BaseModel):
     chip_part: str = Field(..., examples=["F446RE", "WL5x"])
     query: str = Field(..., examples=["configure clock for 180 MHz"])
     language: str = Field(default="C", examples=["C", "C++"])
+    model: str | None = Field(default=None, examples=["qwen2.5-coder:14b", "qwen2.5-coder:7b"])
 
 
 class ExpertPillars(BaseModel):

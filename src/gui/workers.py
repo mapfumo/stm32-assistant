@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 
 import httpx
 from PySide6.QtCore import QThread, Signal
@@ -58,6 +59,7 @@ class StreamingQueryWorker(QThread):
     response_ready = Signal(dict)
     error_occurred = Signal(str)
     status_update = Signal(str)
+    stats_ready = Signal(dict)
 
     def __init__(
         self,
@@ -65,6 +67,7 @@ class StreamingQueryWorker(QThread):
         chip_part: str,
         query: str,
         language: str = "C",
+        model: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -72,9 +75,14 @@ class StreamingQueryWorker(QThread):
         self.chip_part = chip_part
         self.query = query
         self.language = language
+        self.model = model
 
     def run(self) -> None:
         accumulated = ""
+        token_count = 0
+        first_token_time: float | None = None
+        start_time = time.perf_counter()
+
         try:
             self.status_update.emit("Connecting to API...")
             with (
@@ -86,6 +94,7 @@ class StreamingQueryWorker(QThread):
                         "chip_part": self.chip_part,
                         "query": self.query,
                         "language": self.language,
+                        "model": self.model,
                     },
                 ) as resp,
             ):
@@ -103,7 +112,10 @@ class StreamingQueryWorker(QThread):
                     if "calculator" in data:
                         self.calculator_ready.emit(data["calculator"])
                     elif "chunk" in data:
+                        if first_token_time is None:
+                            first_token_time = time.perf_counter()
                         accumulated += data["chunk"]
+                        token_count += max(1, len(data["chunk"]) // 4)
                         self.chunk_ready.emit(data["chunk"])
                     elif data.get("done"):
                         break
@@ -111,9 +123,25 @@ class StreamingQueryWorker(QThread):
                         self.error_occurred.emit(data["error"])
                         return
 
+            end_time = time.perf_counter()
+            total_time = end_time - start_time
+            gen_time = end_time - (first_token_time or start_time)
+
+            tok_per_sec = token_count / gen_time if gen_time > 0 else 0
+
             result = self._parse_accumulated(accumulated)
             self.status_update.emit("Response received.")
             self.response_ready.emit(result)
+
+            self.stats_ready.emit(
+                {
+                    "total_time_s": round(total_time, 2),
+                    "gen_time_s": round(gen_time, 2),
+                    "tokens": token_count,
+                    "tok_per_sec": round(tok_per_sec, 1),
+                }
+            )
+
         except httpx.ConnectError:
             self.error_occurred.emit(
                 f"Cannot connect to API at {self.api_url}. Is the server running?"

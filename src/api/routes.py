@@ -52,6 +52,8 @@ async def query(req: QueryRequest) -> QueryResponse:
     if req.chip_part not in list_profiles():
         raise HTTPException(status_code=400, detail=f"Unknown chip: {req.chip_part}")
     engine = get_expert_engine()
+    if req.model and engine.llm.model != req.model:
+        engine.llm.model = req.model
     try:
         result = engine.query(req.chip_part, req.query, req.language)
         return QueryResponse(**result)
@@ -65,6 +67,8 @@ async def query_stream(req: QueryRequest) -> StreamingResponse:
         raise HTTPException(status_code=400, detail=f"Unknown chip: {req.chip_part}")
 
     engine = get_expert_engine()
+    if req.model and engine.llm.model != req.model:
+        engine.llm.model = req.model
 
     async def generate() -> AsyncIterator[bytes]:
         try:

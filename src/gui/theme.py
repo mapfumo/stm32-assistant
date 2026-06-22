@@ -365,4 +365,14 @@ QLabel#calc_label {
     font-size: 12px;
     font-family: 'Monospace', monospace;
 }
+
+QLabel#stats_label {
+    color: #94e2d5;
+    font-size: 11px;
+    font-family: 'Monospace', monospace;
+    padding: 2px 8px;
+    background: #181825;
+    border-radius: 4px;
+    border: 1px solid #313244;
+}
 """

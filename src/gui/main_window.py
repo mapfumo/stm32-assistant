@@ -155,6 +155,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(splitter)
 
         self.statusBar().showMessage("Ready")
+        self._refresh_models()
 
     def _build_header(self) -> QWidget:
         frame = QFrame()
@@ -257,7 +258,21 @@ class MainWindow(QMainWindow):
         self.llm_combo = QComboBox()
         self.llm_combo.addItem("Ollama")
         self.llm_combo.addItem("LM Studio")
+        self.llm_combo.currentTextChanged.connect(self._on_llm_backend_changed)
         layout.addWidget(self.llm_combo)
+
+        layout.addSpacing(8)
+        layout.addWidget(QLabel("Model"))
+        self.model_combo = QComboBox()
+        self.model_combo.setMinimumWidth(180)
+        layout.addWidget(self.model_combo)
+
+        self.stats_label = QLabel("")
+        self.stats_label.setObjectName("stats_label")
+        self.stats_label.setStyleSheet(
+            "color: #6c7086; font-size: 11px; font-family: monospace; padding: 0px 8px;"
+        )
+        layout.addWidget(self.stats_label)
 
         layout.addStretch()
 
@@ -372,17 +387,23 @@ class MainWindow(QMainWindow):
         self._streaming = True
         self.tab_widget.setCurrentIndex(0)
 
+        model = self.model_combo.currentText() if self.model_combo.count() > 0 else None
+        if model in ("", "— unable to load —"):
+            model = None
+
         self.worker = StreamingQueryWorker(
             api_url=self.api_url,
             chip_part=chip,
             query=query,
             language=language,
+            model=model,
         )
         self.worker.calculator_ready.connect(self._on_calculator)
         self.worker.chunk_ready.connect(self._on_chunk)
         self.worker.response_ready.connect(self._on_response)
         self.worker.error_occurred.connect(self._on_error)
         self.worker.status_update.connect(self._on_status)
+        self.worker.stats_ready.connect(self._on_stats)
         self.worker.start()
 
     def _start_loading(self) -> None:
@@ -450,6 +471,50 @@ class MainWindow(QMainWindow):
 
     def _on_status(self, msg: str) -> None:
         self.statusBar().showMessage(msg)
+
+    def _on_stats(self, stats: dict) -> None:
+        tps = stats.get("tok_per_sec", 0)
+        total = stats.get("total_time_s", 0)
+        tokens = stats.get("tokens", 0)
+        self.stats_label.setText(f"{tokens} tok | {tps:.1f} tok/s | {total:.1f}s")
+
+    def _refresh_models(self) -> None:
+        import httpx
+
+        backend = self.llm_combo.currentText()
+        base = "http://localhost:11434" if backend == "Ollama" else "http://localhost:1234"
+
+        self.model_combo.clear()
+        try:
+            if backend == "Ollama":
+                resp = httpx.get(f"{base}/api/tags", timeout=5.0)
+                if resp.status_code == 200:
+                    models = resp.json().get("models", [])
+                    for m in models:
+                        name = m.get("name", "")
+                        if "embed" not in name:
+                            self.model_combo.addItem(name)
+            else:
+                resp = httpx.get(f"{base}/v1/models", timeout=5.0)
+                if resp.status_code == 200:
+                    models = resp.json().get("data", [])
+                    for m in models:
+                        name = m.get("id", "")
+                        if "embed" not in name.lower():
+                            self.model_combo.addItem(name)
+        except Exception:
+            self.model_combo.addItem("— unable to load —")
+
+        from src.config import settings
+
+        current = settings.llm_model
+        for i in range(self.model_combo.count()):
+            if self.model_combo.itemText(i) == current:
+                self.model_combo.setCurrentIndex(i)
+                break
+
+    def _on_llm_backend_changed(self) -> None:
+        self._refresh_models()
 
     def _on_register_lookup(self) -> None:
         from PySide6.QtWidgets import QInputDialog
