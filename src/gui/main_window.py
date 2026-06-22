@@ -21,7 +21,7 @@ from PySide6.QtWidgets import (
 
 from src.gui.syntax import CSyntaxHighlighter
 from src.gui.theme import DARK_THEME_QSS
-from src.gui.workers import QueryWorker
+from src.gui.workers import StreamingQueryWorker
 from src.profiles import list_profiles
 
 
@@ -67,10 +67,11 @@ class MainWindow(QMainWindow):
     def __init__(self, api_url: str = "http://localhost:8000"):
         super().__init__()
         self.api_url = api_url
-        self.worker: QueryWorker | None = None
+        self.worker: StreamingQueryWorker | None = None
         self._loading_dots = 0
         self._loading_timer = QTimer(self)
         self._loading_timer.timeout.connect(self._update_loading)
+        self._streaming = False
         self._init_ui()
         self._check_api_health()
 
@@ -92,6 +93,10 @@ class MainWindow(QMainWindow):
 
         query_layout = self._build_query_bar()
         layout.addLayout(query_layout)
+
+        self.calc_bar = self._build_calc_bar()
+        self.calc_bar.setVisible(False)
+        layout.addWidget(self.calc_bar)
 
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setStyleSheet(DARK_THEME_QSS)
@@ -167,6 +172,24 @@ class MainWindow(QMainWindow):
         quit_button.clicked.connect(self.close)
         layout.addWidget(quit_button)
 
+        return frame
+
+    def _build_calc_bar(self) -> QWidget:
+        frame = QFrame()
+        frame.setObjectName("calc_bar")
+        layout = QHBoxLayout(frame)
+        layout.setContentsMargins(12, 6, 12, 6)
+        layout.setSpacing(8)
+
+        icon = QLabel("CALC")
+        icon.setObjectName("calc_icon")
+        layout.addWidget(icon)
+
+        self.calc_label = QLabel("")
+        self.calc_label.setObjectName("calc_label")
+        layout.addWidget(self.calc_label)
+
+        layout.addStretch()
         return frame
 
     def _build_card(self, title: str, widget: QWidget, kind: str) -> QWidget:
@@ -296,12 +319,24 @@ class MainWindow(QMainWindow):
         self._start_loading()
         self.statusBar().showMessage("Querying...")
 
-        self.worker = QueryWorker(
+        self.hal_panel.setPlainText("")
+        self.ll_panel.setPlainText("")
+        self.register_panel.setPlainText("")
+        self.pillars_panel.setPlainText("")
+        self.pedagogy_panel.setPlainText("")
+        self.calc_bar.setVisible(False)
+
+        self._streaming = True
+        self.tab_widget.setCurrentIndex(0)
+
+        self.worker = StreamingQueryWorker(
             api_url=self.api_url,
             chip_part=chip,
             query=query,
             language=language,
         )
+        self.worker.calculator_ready.connect(self._on_calculator)
+        self.worker.chunk_ready.connect(self._on_chunk)
         self.worker.response_ready.connect(self._on_response)
         self.worker.error_occurred.connect(self._on_error)
         self.worker.status_update.connect(self._on_status)
@@ -319,7 +354,29 @@ class MainWindow(QMainWindow):
         self._loading_timer.stop()
         self.loading_label.setText("")
 
+    def _on_calculator(self, calc: dict) -> None:
+        calc_name = calc.get("calculator", "unknown")
+        parts = []
+        for key, value in calc.items():
+            if key == "calculator":
+                continue
+            parts.append(f"{key}={value}")
+        values_str = " | ".join(parts)
+        self.calc_label.setText(f"{calc_name}:  {values_str}")
+        self.calc_bar.setVisible(True)
+        self.statusBar().showMessage(f"Calculator: {calc_name}")
+
+    def _on_chunk(self, chunk: str) -> None:
+        if self._streaming:
+            cursor = self.hal_panel.textCursor()
+            cursor.movePosition(cursor.MoveOperation.End)
+            cursor.insertText(chunk)
+            self.hal_panel.setTextCursor(cursor)
+            self.hal_panel.ensureCursorVisible()
+
     def _on_response(self, data: dict) -> None:
+        self._streaming = False
+
         self.hal_panel.setPlainText(data.get("hal", ""))
         self.ll_panel.setPlainText(data.get("ll", ""))
         self.register_panel.setPlainText(data.get("register", ""))
@@ -330,12 +387,17 @@ class MainWindow(QMainWindow):
 
         self.pedagogy_panel.setPlainText(data.get("pedagogy", ""))
 
+        calc_output = data.get("calculator_output")
+        if calc_output and not self.calc_bar.isVisible():
+            self._on_calculator(calc_output)
+
         self._stop_loading()
         self.ask_button.setEnabled(True)
         self.query_input.setEnabled(True)
         self.statusBar().showMessage("Done")
 
     def _on_error(self, msg: str) -> None:
+        self._streaming = False
         self._stop_loading()
         self.ask_button.setEnabled(True)
         self.query_input.setEnabled(True)

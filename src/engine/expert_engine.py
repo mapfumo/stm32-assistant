@@ -34,11 +34,20 @@ class ExpertEngine:
 
         prompt = self._render_prompt(chip_part, query, language, context, calc_output)
         raw = self.llm.chat(prompt, system=SYSTEM_PROMPT)
-        return self._parse_response(raw)
+        result = self._parse_response(raw)
+        result["calculator_output"] = calc_output
+        return result
 
-    def query_stream(self, chip_part: str, query: str, language: str = "C") -> Any:
+    def query_stream(
+        self,
+        chip_part: str,
+        query: str,
+        language: str = "C",
+        calc_output: dict[str, Any] | None = None,
+    ) -> Any:
+        if calc_output is None:
+            calc_output = self.calculators.calculate(chip_part, query)
         context = self._retrieve_context(chip_part, query)
-        calc_output = self.calculators.calculate(chip_part, query)
         prompt = self._render_prompt(chip_part, query, language, context, calc_output)
         yield from self.llm.chat_stream(prompt, system=SYSTEM_PROMPT)
 

@@ -268,4 +268,25 @@ QLabel#loading_label {
     font-size: 13px;
     font-weight: bold;
 }
+
+QFrame#calc_bar {
+    background: #181825;
+    border: 1px solid #fab387;
+    border-radius: 6px;
+}
+
+QLabel#calc_icon {
+    color: #1e1e2e;
+    background: #fab387;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: bold;
+}
+
+QLabel#calc_label {
+    color: #fab387;
+    font-size: 12px;
+    font-family: 'Monospace', monospace;
+}
 """

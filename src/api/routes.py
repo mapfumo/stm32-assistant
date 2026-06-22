@@ -68,7 +68,13 @@ async def query_stream(req: QueryRequest) -> StreamingResponse:
 
     async def generate() -> AsyncIterator[bytes]:
         try:
-            for chunk in engine.query_stream(req.chip_part, req.query, req.language):
+            calc_output = engine.calculators.calculate(req.chip_part, req.query)
+            if calc_output:
+                yield f"data: {json.dumps({'calculator': calc_output})}\n\n".encode()
+
+            for chunk in engine.query_stream(
+                req.chip_part, req.query, req.language, calc_output=calc_output
+            ):
                 yield f"data: {json.dumps({'chunk': chunk})}\n\n".encode()
             yield b'data: {"done": true}\n\n'
         except Exception as e:

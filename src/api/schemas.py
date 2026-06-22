@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -23,6 +25,7 @@ class QueryResponse(BaseModel):
     register: str = ""
     expert_pillars: ExpertPillars = Field(default_factory=ExpertPillars)
     pedagogy: str = ""
+    calculator_output: dict[str, Any] | None = None
 
 
 class HealthResponse(BaseModel):
