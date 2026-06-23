@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QFont, QKeyEvent
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QFrame,
@@ -9,49 +8,24 @@ from PySide6.QtWidgets import (
     QLabel,
     QMainWindow,
     QMessageBox,
-    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QSplitter,
-    QTabWidget,
     QTextEdit,
     QVBoxLayout,
     QWidget,
 )
 
 from src.engine.troubleshooter import Troubleshooter
+from src.gui.af_map_dialog import AFMapDialog
 from src.gui.clock_tree_widget import ClockTreeDialog
+from src.gui.code_panel import CodePanel, QueryInput
 from src.gui.help_dialog import HelpDialog
 from src.gui.history_sidebar import HistorySidebar
 from src.gui.register_visualizer import RegisterVisualizer
-from src.gui.syntax import CSyntaxHighlighter
 from src.gui.theme import DARK_THEME_QSS
 from src.gui.workers import StreamingQueryWorker
 from src.profiles import list_profiles
-
-
-class QueryInput(QPlainTextEdit):
-    submitted = Signal()
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            modifiers = event.modifiers()
-            if modifiers & Qt.KeyboardModifier.ShiftModifier:
-                super().keyPressEvent(event)
-            else:
-                self.submitted.emit()
-            return
-        super().keyPressEvent(event)
-
-
-class CodePanel(QPlainTextEdit):
-    def __init__(self, title: str = "", parent=None):
-        super().__init__(parent)
-        self.setReadOnly(True)
-        font = QFont("Monospace", 10)
-        font.setStyleHint(QFont.StyleHint.Monospace)
-        self.setFont(font)
-        self.highlighter = CSyntaxHighlighter(self.document())
 
 
 class PillarsPanel(QTextEdit):
@@ -84,7 +58,7 @@ class MainWindow(QMainWindow):
 
     def _init_ui(self) -> None:
         self.setWindowTitle("STM32 Assistant")
-        self.resize(1400, 850)
+        self.resize(1500, 900)
         self.setStyleSheet(DARK_THEME_QSS)
 
         central = QWidget()
@@ -118,24 +92,16 @@ class MainWindow(QMainWindow):
         splitter = QSplitter(Qt.Orientation.Vertical)
         splitter.setStyleSheet(DARK_THEME_QSS)
 
-        tab_widget = QTabWidget()
-        tab_widget.setObjectName("code_tabs")
-        self.hal_panel = CodePanel("HAL")
-        self.ll_panel = CodePanel("LL")
-        self.register_panel = CodePanel("Register")
-        tab_widget.addTab(self.hal_panel, "")
-        tab_widget.addTab(self.ll_panel, "")
-        tab_widget.addTab(self.register_panel, "")
-
-        tab_widget.tabBar().setTabText(0, "  HAL  ")
-        tab_widget.tabBar().setTabText(1, "  LL  ")
-        tab_widget.tabBar().setTabText(2, "  Register  ")
-        tab_widget.tabBar().setTabData(0, "hal")
-        tab_widget.tabBar().setTabData(1, "ll")
-        tab_widget.tabBar().setTabData(2, "reg")
-
-        splitter.addWidget(tab_widget)
-        self.tab_widget = tab_widget
+        code_splitter = QSplitter(Qt.Orientation.Horizontal)
+        code_splitter.setStyleSheet(DARK_THEME_QSS)
+        self.hal_panel = CodePanel("HAL", "#89b4fa")
+        self.ll_panel = CodePanel("LL", "#a6e3a1")
+        self.register_panel = CodePanel("Register", "#fab387")
+        code_splitter.addWidget(self.hal_panel)
+        code_splitter.addWidget(self.ll_panel)
+        code_splitter.addWidget(self.register_panel)
+        code_splitter.setSizes([500, 500, 500])
+        splitter.addWidget(code_splitter)
 
         bottom_splitter = QSplitter(Qt.Orientation.Horizontal)
         bottom_splitter.setStyleSheet(DARK_THEME_QSS)
@@ -276,6 +242,11 @@ class MainWindow(QMainWindow):
 
         layout.addStretch()
 
+        af_btn = QPushButton("Pin Map")
+        af_btn.setObjectName("af_button")
+        af_btn.clicked.connect(self._on_af_map)
+        layout.addWidget(af_btn)
+
         clock_btn = QPushButton("Clock Tree")
         clock_btn.setObjectName("clock_button")
         clock_btn.clicked.connect(self._on_clock_tree)
@@ -385,7 +356,6 @@ class MainWindow(QMainWindow):
         self.calc_bar.setVisible(False)
 
         self._streaming = True
-        self.tab_widget.setCurrentIndex(0)
 
         model = self.model_combo.currentText() if self.model_combo.count() > 0 else None
         if model in ("", "— unable to load —"):
@@ -527,6 +497,11 @@ class MainWindow(QMainWindow):
         if ok and text.strip():
             dialog = RegisterVisualizer(text.strip(), self)
             dialog.exec()
+
+    def _on_af_map(self) -> None:
+        chip = self.chip_combo.currentText()
+        dialog = AFMapDialog(chip, parent=self)
+        dialog.exec()
 
     def _on_clock_tree(self) -> None:
         if not self._last_calc_output:

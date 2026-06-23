@@ -20,20 +20,21 @@ HELP_HTML = """
 Use <b>Shift+Enter</b> for a new line. The LLM generates code while you watch —
 text streams in live.</p>
 
+<h3 style="color:#89b4fa;">Side-by-Side Code View</h3>
+<p>Three code panels are shown simultaneously: <b style="color:#89b4fa;">HAL</b>,
+<b style="color:#a6e3a1;">LL</b>, and <b style="color:#fab387;">Register</b>.
+This lets you compare the three abstraction levels at a glance and learn the
+mapping between them.</p>
+<p>Each panel has a <b>Copy</b> button to copy the code to your clipboard.</p>
+<p><b>Hover over any register name</b> (e.g. RCC_PLLCFGR, RCC_CR) to see a
+tooltip with its offset, reset value, and description from the database.</p>
+
 <h3 style="color:#fab387;">Deterministic Math Bar</h3>
 <p>When you ask about clocks, baud rates, I2C, ADC, PWM, or bitwise operations,
 an orange bar appears showing the <b>exact computed values</b> that were injected
 into the LLM prompt. This prevents the LLM from hallucinating arithmetic.</p>
 <p>Example: <code>configure clock for 180 MHz</code> →<br>
 <b>DETERMINISTIC MATH → clock_pll: m=4 | n=180 | p=2 | latency_ws=5</b></p>
-
-<h3 style="color:#89b4fa;">Three Code Tabs</h3>
-<p>Every response includes three abstraction levels:</p>
-<ul>
-<li><b style="color:#89b4fa;">HAL</b> — High-level abstraction (HAL_RCC_OscConfig, HAL_UART_Init)</li>
-<li><b style="color:#a6e3a1;">LL</b> — Low-level library (LL_RCC_PLL_ConfigDomain_SYS, LL_USART_Enable)</li>
-<li><b style="color:#fab387;">Register</b> — Direct register writes (RCC->PLLCFGR = 0x24003010)</li>
-</ul>
 
 <h3 style="color:#cba6f7;">Expert Pillars & Pedagogy</h3>
 <p><b>Expert Pillars</b> — side effects, resource cost, and verification steps.<br>
@@ -45,32 +46,26 @@ of any register in the database. Shows bit-field names, offsets, reset values,
 and descriptions — pulled from the official reference manual, no LLM involved.</p>
 <p>Try: <code>RCC_PLLCFGR</code>, <code>RCC_CR</code>, <code>GPIOA_MODER</code></p>
 
+<h3 style="color:#f9e2af;">Pin Map (GPIO Alternate Function)</h3>
+<p>Click the yellow <b>Pin Map</b> button to see all alternate function mappings
+for the selected chip. Shows which pins can be used for each peripheral signal
+(USART_TX, I2C_SCL, SPI_MOSI, etc.) with their AF numbers.</p>
+<p>For example, USART2_TX can use PA2 (AF7) or PD5 (AF7).</p>
+
 <h3 style="color:#cba6f7;">Clock Tree Visualizer</h3>
 <p>Click the purple <b>Clock Tree</b> button to see a visual diagram of the
 clock tree with computed frequencies on each node. Shows the full path:
 HSE → PLLM → VCO Input → PLLN → VCO → PLLP → SYSCLK → AHB → APB1/APB2.</p>
-<p>Ask a clock query first (e.g. <code>configure clock for 180 MHz</code>),
-then click Clock Tree to see the visual flow.</p>
 
 <h3 style="color:#f38ba8;">Peripheral Troubleshooter</h3>
 <p>Click the red <b>Troubleshoot</b> button and select a peripheral to get
-a step-by-step diagnostic checklist. Each step shows:</p>
-<ul>
-<li>What to check (e.g. "Peripheral clock enabled")</li>
-<li>Why it matters (detailed explanation)</li>
-<li>Which register to read (e.g. RCC->APB1ENR)</li>
-<li>How to test it (expected values)</li>
-</ul>
+a step-by-step diagnostic checklist. Each step shows what to check, which
+register to read, and how to test it.</p>
 <p>Covers: USART, I2C, SPI, GPIO, Clock/PLL, Timer/PWM, ADC.</p>
-<p>This teaches <b>debugging methodology</b> — the most valuable skill for
-embedded engineers. Follow the steps in order to isolate the problem.</p>
 
 <h3 style="color:#94e2d5;">Query History Sidebar</h3>
 <p>The left sidebar shows your last 50 queries. Double-click any entry to
-re-run it. Click the <b>★</b> button to star important queries — starred
-queries appear at the top. Click <b>Clear</b> to wipe history.</p>
-<p>History is saved to <code>data/query_history.json</code> and persists
-between sessions.</p>
+re-run it. Click the <b>★</b> button to star important queries.</p>
 
 <h3 style="color:#89b4fa;">Example Queries</h3>
 <table style="color:#cdd6f4;">
@@ -81,7 +76,6 @@ between sessions.</p>
 <tr><td style="color:#fab387;">ADC Sample</td><td><code>configure ADC1 for 12-bit with 15 cycle sample time</code></td></tr>
 <tr><td style="color:#fab387;">Bit Mask</td><td><code>set bits 10-11 of GPIOA_MODER to 01</code></td></tr>
 <tr><td style="color:#fab387;">Bit Mask</td><td><code>clear bit 23 of RCC->CR</code></td></tr>
-<tr><td style="color:#fab387;">Bit Mask</td><td><code>toggle bit 5 of GPIOA->ODR</code></td></tr>
 <tr><td style="color:#fab387;">Conceptual</td><td><code>explain how the PLL works</code></td></tr>
 </table>
 
@@ -98,7 +92,7 @@ between sessions.</p>
 <h3 style="color:#94e2d5;">Status Indicators</h3>
 <p><b>● Green</b> — API healthy, LLM model loaded<br>
 <b>● Yellow</b> — API running but LLM backend down<br>
-<b>● Red</b> — API server offline (start it with <code>stm32-assistant-api</code>)</p>
+<b>● Red</b> — API server offline</p>
 
 <hr style="border-color:#313244;">
 <p style="color:#6c7086;font-size:11px;">All math is computed deterministically from chip profiles in data/profiles/.

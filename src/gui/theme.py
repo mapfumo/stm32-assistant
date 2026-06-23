@@ -375,4 +375,55 @@ QLabel#stats_label {
     border-radius: 4px;
     border: 1px solid #313244;
 }
+
+QFrame#code_panel {
+    background: #181825;
+    border: 1px solid #313244;
+    border-radius: 8px;
+}
+
+QFrame#code_panel_header {
+    background: #1e1e2e;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+}
+
+QPushButton#copy_button {
+    background-color: transparent;
+    color: #6c7086;
+    border: 1px solid #45475a;
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+QPushButton#copy_button:hover {
+    background-color: #45475a;
+    color: #cdd6f4;
+}
+
+QPushButton#copy_button:pressed {
+    background-color: #89b4fa;
+    color: #1e1e2e;
+}
+
+QPushButton#af_button {
+    background-color: transparent;
+    color: #f9e2af;
+    border: 1px solid #f9e2af;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#af_button:hover {
+    background-color: #f9e2af;
+    color: #1e1e2e;
+}
+
+QPushButton#af_button:pressed {
+    background-color: #fab387;
+    color: #1e1e2e;
+}
 """

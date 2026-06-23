@@ -1,0 +1,181 @@
+{
+  "F446RE": {
+    "USART1": {
+      "TX": [{"pin": "PA9", "af": 7}, {"pin": "PB6", "af": 7}],
+      "RX": [{"pin": "PA10", "af": 7}, {"pin": "PB7", "af": 7}],
+      "CTS": [{"pin": "PA11", "af": 7}, {"pin": "PB4", "af": 7}],
+      "RTS": [{"pin": "PA12", "af": 7}, {"pin": "PB3", "af": 7}],
+      "CK": [{"pin": "PA8", "af": 7}, {"pin": "PB5", "af": 7}]
+    },
+    "USART2": {
+      "TX": [{"pin": "PA2", "af": 7}, {"pin": "PD5", "af": 7}],
+      "RX": [{"pin": "PA3", "af": 7}, {"pin": "PD6", "af": 7}],
+      "CTS": [{"pin": "PA0", "af": 7}, {"pin": "PD3", "af": 7}],
+      "RTS": [{"pin": "PA1", "af": 7}, {"pin": "PD4", "af": 7}],
+      "CK": [{"pin": "PA4", "af": 7}, {"pin": "PD7", "af": 7}]
+    },
+    "USART3": {
+      "TX": [{"pin": "PB10", "af": 7}, {"pin": "PD8", "af": 7}, {"pin": "PC10", "af": 7}],
+      "RX": [{"pin": "PB11", "af": 7}, {"pin": "PD9", "af": 7}, {"pin": "PC11", "af": 7}],
+      "CTS": [{"pin": "PB13", "af": 7}, {"pin": "PD11", "af": 7}],
+      "RTS": [{"pin": "PB14", "af": 7}, {"pin": "PD12", "af": 7}],
+      "CK": [{"pin": "PB12", "af": 7}, {"pin": "PD10", "af": 7}]
+    },
+    "UART4": {
+      "TX": [{"pin": "PA0", "af": 8}, {"pin": "PC10", "af": 8}],
+      "RX": [{"pin": "PA1", "af": 8}, {"pin": "PC11", "af": 8}]
+    },
+    "UART5": {
+      "TX": [{"pin": "PC12", "af": 8}],
+      "RX": [{"pin": "PD2", "af": 8}]
+    },
+    "USART6": {
+      "TX": [{"pin": "PG14", "af": 8}, {"pin": "PC6", "af": 8}],
+      "RX": [{"pin": "PG9", "af": 8}, {"pin": "PC7", "af": 8}],
+      "CTS": [{"pin": "PG13", "af": 8}, {"pin": "PG15", "af": 8}],
+      "RTS": [{"pin": "PG8", "af": 8}, {"pin": "PG12", "af": 8}]
+    },
+    "I2C1": {
+      "SCL": [{"pin": "PB6", "af": 4}, {"pin": "PB8", "af": 4}],
+      "SDA": [{"pin": "PB7", "af": 4}, {"pin": "PB9", "af": 4}]
+    },
+    "I2C2": {
+      "SCL": [{"pin": "PB10", "af": 4}, {"pin": "PF1", "af": 4}],
+      "SDA": [{"pin": "PB11", "af": 4}, {"pin": "PF0", "af": 4}]
+    },
+    "I2C3": {
+      "SCL": [{"pin": "PA8", "af": 4}],
+      "SDA": [{"pin": "PC9", "af": 4}, {"pin": "PB5", "af": 4}]
+    },
+    "SPI1": {
+      "SCK": [{"pin": "PA5", "af": 5}, {"pin": "PB3", "af": 5}],
+      "MISO": [{"pin": "PA6", "af": 5}, {"pin": "PB4", "af": 5}],
+      "MOSI": [{"pin": "PA7", "af": 5}, {"pin": "PB5", "af": 5}],
+      "NSS": [{"pin": "PA4", "af": 5}, {"pin": "PA15", "af": 5}]
+    },
+    "SPI2": {
+      "SCK": [{"pin": "PB10", "af": 5}, {"pin": "PI1", "af": 5}],
+      "MISO": [{"pin": "PB14", "af": 5}, {"pin": "PI2", "af": 5}],
+      "MOSI": [{"pin": "PB15", "af": 5}, {"pin": "PI3", "af": 5}],
+      "NSS": [{"pin": "PB12", "af": 5}, {"pin": "PI0", "af": 5}]
+    },
+    "SPI3": {
+      "SCK": [{"pin": "PC10", "af": 6}, {"pin": "PB3", "af": 6}],
+      "MISO": [{"pin": "PC11", "af": 6}, {"pin": "PB4", "af": 6}],
+      "MOSI": [{"pin": "PC12", "af": 6}, {"pin": "PB5", "af": 6}],
+      "NSS": [{"pin": "PA4", "af": 6}, {"pin": "PA15", "af": 6}]
+    },
+    "TIM1": {
+      "CH1": [{"pin": "PA8", "af": 1}, {"pin": "PE9", "af": 1}],
+      "CH2": [{"pin": "PA9", "af": 1}, {"pin": "PE11", "af": 1}],
+      "CH3": [{"pin": "PA10", "af": 1}, {"pin": "PE13", "af": 1}],
+      "CH4": [{"pin": "PA11", "af": 1}, {"pin": "PE14", "af": 1}],
+      "ETR": [{"pin": "PA12", "af": 1}, {"pin": "PE7", "af": 1}],
+      "BKIN": [{"pin": "PA6", "af": 1}, {"pin": "PE15", "af": 1}]
+    },
+    "TIM2": {
+      "CH1": [{"pin": "PA0", "af": 1}, {"pin": "PA5", "af": 1}, {"pin": "PA15", "af": 1}],
+      "CH2": [{"pin": "PA1", "af": 1}, {"pin": "PB3", "af": 1}],
+      "CH3": [{"pin": "PA2", "af": 1}, {"pin": "PB10", "af": 1}],
+      "CH4": [{"pin": "PA3", "af": 1}, {"pin": "PB11", "af": 1}]
+    },
+    "TIM3": {
+      "CH1": [{"pin": "PA6", "af": 2}, {"pin": "PC6", "af": 2}, {"pin": "PB4", "af": 2}],
+      "CH2": [{"pin": "PA7", "af": 2}, {"pin": "PC7", "af": 2}, {"pin": "PB5", "af": 2}],
+      "CH3": [{"pin": "PB0", "af": 2}, {"pin": "PC8", "af": 2}],
+      "CH4": [{"pin": "PB1", "af": 2}, {"pin": "PC9", "af": 2}]
+    },
+    "TIM4": {
+      "CH1": [{"pin": "PB6", "af": 2}, {"pin": "PD12", "af": 2}],
+      "CH2": [{"pin": "PB7", "af": 2}, {"pin": "PD13", "af": 2}],
+      "CH3": [{"pin": "PB8", "af": 2}, {"pin": "PD14", "af": 2}],
+      "CH4": [{"pin": "PB9", "af": 2}, {"pin": "PD15", "af": 2}]
+    },
+    "ADC1": {
+      "IN0": [{"pin": "PA0", "af": "Analog"}],
+      "IN1": [{"pin": "PA1", "af": "Analog"}],
+      "IN2": [{"pin": "PA2", "af": "Analog"}],
+      "IN3": [{"pin": "PA3", "af": "Analog"}],
+      "IN4": [{"pin": "PA4", "af": "Analog"}],
+      "IN5": [{"pin": "PA5", "af": "Analog"}],
+      "IN6": [{"pin": "PA6", "af": "Analog"}],
+      "IN7": [{"pin": "PA7", "af": "Analog"}],
+      "IN8": [{"pin": "PB0", "af": "Analog"}],
+      "IN9": [{"pin": "PB1", "af": "Analog"}],
+      "IN10": [{"pin": "PC0", "af": "Analog"}],
+      "IN11": [{"pin": "PC1", "af": "Analog"}],
+      "IN12": [{"pin": "PC2", "af": "Analog"}],
+      "IN13": [{"pin": "PC3", "af": "Analog"}],
+      "IN14": [{"pin": "PC4", "af": "Analog"}],
+      "IN15": [{"pin": "PC5", "af": "Analog"}]
+    }
+  },
+  "WL5x": {
+    "USART1": {
+      "TX": [{"pin": "PA9", "af": 7}, {"pin": "PB6", "af": 7}],
+      "RX": [{"pin": "PA10", "af": 7}, {"pin": "PB7", "af": 7}],
+      "CTS": [{"pin": "PA11", "af": 7}],
+      "RTS": [{"pin": "PA12", "af": 7}]
+    },
+    "USART2": {
+      "TX": [{"pin": "PA2", "af": 7}, {"pin": "PD5", "af": 7}],
+      "RX": [{"pin": "PA3", "af": 7}, {"pin": "PD6", "af": 7}]
+    },
+    "LPUART": {
+      "TX": [{"pin": "PA2", "af": 8}, {"pin": "PB11", "af": 8}],
+      "RX": [{"pin": "PA3", "af": 8}, {"pin": "PB10", "af": 8}]
+    },
+    "I2C1": {
+      "SCL": [{"pin": "PA15", "af": 4}, {"pin": "PB8", "af": 4}],
+      "SDA": [{"pin": "PA16", "af": 4}, {"pin": "PB9", "af": 4}]
+    },
+    "I2C2": {
+      "SCL": [{"pin": "PA11", "af": 4}],
+      "SDA": [{"pin": "PA12", "af": 4}]
+    },
+    "I2C3": {
+      "SCL": [{"pin": "PC0", "af": 4}],
+      "SDA": [{"pin": "PC1", "af": 4}]
+    },
+    "SPI1": {
+      "SCK": [{"pin": "PA5", "af": 5}, {"pin": "PB3", "af": 5}],
+      "MISO": [{"pin": "PA6", "af": 5}, {"pin": "PB4", "af": 5}],
+      "MOSI": [{"pin": "PA7", "af": 5}, {"pin": "PB5", "af": 5}],
+      "NSS": [{"pin": "PA4", "af": 5}]
+    },
+    "SPI2": {
+      "SCK": [{"pin": "PB13", "af": 5}],
+      "MISO": [{"pin": "PB14", "af": 5}],
+      "MOSI": [{"pin": "PB15", "af": 5}],
+      "NSS": [{"pin": "PB12", "af": 5}]
+    },
+    "TIM1": {
+      "CH1": [{"pin": "PA8", "af": 1}],
+      "CH2": [{"pin": "PA9", "af": 1}],
+      "CH3": [{"pin": "PA10", "af": 1}],
+      "CH4": [{"pin": "PA11", "af": 1}]
+    },
+    "TIM2": {
+      "CH1": [{"pin": "PA0", "af": 1}, {"pin": "PA5", "af": 1}],
+      "CH2": [{"pin": "PA1", "af": 1}, {"pin": "PB3", "af": 1}],
+      "CH3": [{"pin": "PA2", "af": 1}, {"pin": "PB10", "af": 1}],
+      "CH4": [{"pin": "PA3", "af": 1}, {"pin": "PB11", "af": 1}]
+    },
+    "ADC": {
+      "IN0": [{"pin": "PA0", "af": "Analog"}],
+      "IN1": [{"pin": "PA1", "af": "Analog"}],
+      "IN2": [{"pin": "PA2", "af": "Analog"}],
+      "IN3": [{"pin": "PA3", "af": "Analog"}],
+      "IN4": [{"pin": "PA4", "af": "Analog"}],
+      "IN5": [{"pin": "PA5", "af": "Analog"}],
+      "IN6": [{"pin": "PA6", "af": "Analog"}],
+      "IN7": [{"pin": "PA7", "af": "Analog"}],
+      "IN8": [{"pin": "PB0", "af": "Analog"}],
+      "IN9": [{"pin": "PB1", "af": "Analog"}],
+      "IN10": [{"pin": "PC0", "af": "Analog"}],
+      "IN11": [{"pin": "PC1", "af": "Analog"}],
+      "IN12": [{"pin": "PC2", "af": "Analog"}],
+      "IN13": [{"pin": "PC3", "af": "Analog"}]
+    }
+  }
+}
