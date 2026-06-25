@@ -36,7 +36,7 @@ math for clock/baud/timing calculations.
 
 - Python 3.12+
 - [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) running locally
-- An NVIDIA GPU with at least 6 GB VRAM (recommended for `qwen2.5-coder:14b-instruct`)
+- An NVIDIA GPU with at least 6 GB VRAM (recommended for `qwen2.5-coder:14b`)
 
 ### Install
 
@@ -51,7 +51,7 @@ pip install -e '.[dev]'
 If using Ollama:
 
 ```bash
-ollama pull qwen2.5-coder:14b-instruct
+ollama pull qwen2.5-coder:14b
 ollama pull nomic-embed-text
 ```
 
@@ -432,7 +432,7 @@ Check if the LLM backend is reachable.
 ```json
 {
   "status": "healthy",
-  "model": "qwen2.5-coder:14b-instruct",
+  "model": "qwen2.5-coder:14b",
   "message": ""
 }
 ```
@@ -497,7 +497,7 @@ or a `.env` file in the project root.
 | `STM32_ASSISTANT_LLM_BACKEND` | `ollama` | `ollama` or `lmstudio` |
 | `STM32_ASSISTANT_OLLAMA_BASE_URL` | `http://localhost:11434/v1` | Ollama OpenAI-compatible endpoint |
 | `STM32_ASSISTANT_LMSTUDIO_BASE_URL` | `http://localhost:1234/v1` | LM Studio OpenAI-compatible endpoint |
-| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b-instruct` | LLM model name |
+| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b` | LLM model name |
 | `STM32_ASSISTANT_EMBED_MODEL` | `nomic-embed-text` | Embedding model (Ollama only) |
 | `STM32_ASSISTANT_EMBED_BASE_URL` | `http://localhost:11434` | Ollama native endpoint for embeddings |
 | `STM32_ASSISTANT_USE_EMBEDDINGS` | `true` | Enable reranking when vectors are available |
@@ -576,7 +576,7 @@ Then launch the GUI in a separate terminal.
 ### "LLM backend not reachable" (health check)
 
 1. Verify Ollama is running: `ollama serve`
-2. Verify the model is pulled: `ollama list` (should show `qwen2.5-coder:14b-instruct`)
+2. Verify the model is pulled: `ollama list` (should show `qwen2.5-coder:14b`)
 3. Test the endpoint: `curl http://localhost:11434/v1/models`
 4. If using LM Studio, start its local server and ensure the model is loaded
 

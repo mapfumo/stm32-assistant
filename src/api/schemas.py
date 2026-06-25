@@ -29,7 +29,7 @@ class QueryRequest(BaseModel):
     backend: Literal["ollama", "lmstudio"] | None = None
     model: str | None = Field(
         default=None,
-        examples=["qwen2.5-coder:14b-instruct", "qwen2.5-coder:7b"],
+        examples=["qwen2.5-coder:14b", "qwen2.5-coder:7b"],
     )
     conversation: list[ConversationTurn] = Field(default_factory=list)
 

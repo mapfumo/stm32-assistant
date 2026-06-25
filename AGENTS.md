@@ -13,7 +13,7 @@ LLM-generated HAL/LL/register-level code via Ollama or LM Studio.
 - Python 3.12 (do not use 3.10/3.11-only syntax)
 - Linux primary; PySide6 GUI is cross-platform
 - LLM backend: Ollama (`http://localhost:11434/v1`) or LM Studio (`http://localhost:1234/v1`)
-- Default model: `qwen2.5-coder:14b-instruct`
+- Default model: `qwen2.5-coder:14b`
 - Embeddings model: `nomic-embed-text` (via Ollama)
 
 ## Commands

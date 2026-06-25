@@ -219,7 +219,7 @@ No cloud calls. Everything runs on your machine:
 ### Install
 
 ```bash
-git clone https://github.com/yourusername/stm32-assistant.git
+git clone <repository-url> stm32-assistant
 cd stm32-assistant
 
 # Create venv and install
@@ -232,7 +232,7 @@ pip install -e '.[dev]'
 
 ```bash
 # For Ollama
-ollama pull qwen2.5-coder:14b-instruct
+ollama pull qwen2.5-coder:14b
 ollama pull nomic-embed-text
 ```
 
@@ -432,7 +432,7 @@ All settings are env-driven (prefix `STM32_ASSISTANT_`) or via `.env`:
 | Variable | Default | Description |
 |---|---|---|
 | `STM32_ASSISTANT_LLM_BACKEND` | `ollama` | `ollama` or `lmstudio` |
-| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b-instruct` | LLM model name |
+| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b` | LLM model name |
 | `STM32_ASSISTANT_EMBED_MODEL` | `nomic-embed-text` | Embedding model |
 | `STM32_ASSISTANT_USE_EMBEDDINGS` | `true` | Rerank with vectors when available |
 | `STM32_ASSISTANT_LLM_TEMPERATURE` | `0.2` | Low = deterministic |
@@ -496,7 +496,7 @@ mypy src
    - 360 MHz ÷ 2 (PLLP) → **180 MHz SYSCLK** ✓
    - Flash latency = 5 wait states (from the latency table)
 4. **Prompt**: Jinja2 template combines context + calculator output + JSON schema
-5. **LLM**: `qwen2.5-coder:14b-instruct` generates HAL, LL, and register code using the exact values
+5. **LLM**: `qwen2.5-coder:14b` generates HAL, LL, and register code using the exact values
 6. **Response**: Validated JSON with `hal`, `ll`, `register`, `expert_pillars`, `pedagogy`
 
 ---
