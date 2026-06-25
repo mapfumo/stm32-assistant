@@ -21,10 +21,12 @@ math for clock/baud/timing calculations.
 10. [Peripheral Troubleshooter](#peripheral-troubleshooter)
 11. [Register Visualizer](#register-visualizer)
 12. [Query History](#query-history)
-13. [API Reference](#api-reference)
-14. [Configuration](#configuration)
-15. [Testing](#testing)
-11. [Troubleshooting](#troubleshooting)
+13. [Lessons](#lessons)
+14. [Conversations](#conversations)
+15. [API Reference](#api-reference)
+16. [Configuration](#configuration)
+17. [Testing](#testing)
+18. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -61,8 +63,8 @@ and `nomic-embed-text` through the LM Studio UI, then start the local server.
 ## Quickstart
 
 ```bash
-# 1. Index the reference manual PDFs (already included in data/pdfs/)
-stm32-assistant-index
+# 1. Build page and structured register data
+stm32-assistant-bootstrap
 
 # 2. Start the API server
 stm32-assistant-api
@@ -76,7 +78,7 @@ curl -X POST http://localhost:8000/api/query \
 Or launch the desktop GUI:
 
 ```bash
-stm32-assistant-gui
+./run.sh
 ```
 
 ---
@@ -109,23 +111,26 @@ stm32-assistant-gui
 The GUI window has:
 
 - **Chip selector** — dropdown with supported chips (F446RE, WL5x)
-- **Language** — C or C++ radio buttons
+- **Language selectors** — C, C++, or Rust radio buttons
+- **Rust framework** — HAL or Embassy, shown only when Rust is selected
 - **LLM backend** — Ollama or LM Studio dropdown
 - **Query box** — type your question
 - **Ask button** — sends the query to the API
-- **Three code tabs** — HAL, LL, Register (with C syntax highlighting)
+- **Three code panels** — HAL/LL/Register for C and C++; Rust HAL or
+  Embassy/PAC/Raw Register for Rust
 - **Expert Pillars panel** — side effects, resource cost, verification
 - **Pedagogy panel** — short technical explanation
 
-The GUI requires the API server to be running on `http://localhost:8000`.
+The GUI requires the API server to be running on `http://127.0.0.1:8000`.
 Start the API first, then launch the GUI.
 
 ---
 
 ## Indexing PDFs
 
-Reference manual PDFs are included in `data/pdfs/`. To index them into the
-sqlite database:
+Source checkouts include reference manual PDFs in `data/pdfs/`. Packaged
+installations require you to place the manuals in the configured data
+directory before indexing. To index them into the sqlite database:
 
 ```bash
 stm32-assistant-index
@@ -166,12 +171,24 @@ Hybrid retrieval uses embeddings to rerank keyword search results. To index
 embeddings (requires Ollama running with `nomic-embed-text`):
 
 ```bash
-python -c "from src.retrieval.embeddings import EmbeddingIndex; EmbeddingIndex().index_all_pages(progress=True)"
+stm32-assistant-bootstrap --embeddings
 ```
 
 This takes ~30-60 minutes for ~2800 pages on a typical GPU. The system works
 without embeddings (falls back to keyword-only search), so this step is
 optional but recommended for better recall.
+
+## Lessons
+
+Click **Lessons** to open the structured learning hub. It includes conceptual
+guides, register details, configuration sequences, and exercises for GPIO,
+clocks, USART, I2C, SPI, timers, ADC, interrupts, and DMA.
+
+## Conversations
+
+Follow-up questions in the same GUI session include recent conversation turns.
+Click **New Chat** to clear that context. Selecting a saved history item or
+changing the LLM backend also starts a new conversation.
 
 ---
 
@@ -370,9 +387,23 @@ Submit a query and get a structured response.
 {
   "chip_part": "F446RE",
   "query": "configure system clock for 180 MHz",
-  "language": "C"
+  "language": "C",
+  "rust_framework": null,
+  "backend": "ollama",
+  "conversation": []
 }
 ```
+
+`language` accepts `C`, `C++`, or `Rust`. Rust requests may set
+`rust_framework` to `hal` or `embassy`; omitted Rust frameworks default to
+`hal`. `backend` and `model` are request-local overrides. `conversation` accepts
+recent `user` turns with `query` and `assistant` turns with `hal`, `ll`,
+`register`, and `pedagogy`.
+
+The response schema does not change in Rust mode. `hal` contains Rust HAL or
+Embassy code, `ll` contains PAC code, and `register` contains unsafe
+raw-register Rust. The pedagogy starts with the pinned Cargo dependency,
+target triple, and any device assumption from the chip profile.
 
 **Response:**
 
@@ -469,6 +500,10 @@ or a `.env` file in the project root.
 | `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b-instruct` | LLM model name |
 | `STM32_ASSISTANT_EMBED_MODEL` | `nomic-embed-text` | Embedding model (Ollama only) |
 | `STM32_ASSISTANT_EMBED_BASE_URL` | `http://localhost:11434` | Ollama native endpoint for embeddings |
+| `STM32_ASSISTANT_USE_EMBEDDINGS` | `true` | Enable reranking when vectors are available |
+| `STM32_ASSISTANT_API_HOST` | `127.0.0.1` | API bind address |
+| `STM32_ASSISTANT_API_PORT` | `8000` | API port |
+| `STM32_ASSISTANT_API_URL` | `http://127.0.0.1:8000` | GUI API endpoint |
 | `STM32_ASSISTANT_LLM_TEMPERATURE` | `0.2` | LLM temperature (low = more deterministic) |
 | `STM32_ASSISTANT_LLM_MAX_TOKENS` | `4096` | Max tokens in LLM response |
 | `STM32_ASSISTANT_LLM_TIMEOUT_SECONDS` | `120` | LLM request timeout |
@@ -496,7 +531,7 @@ STM32_ASSISTANT_LLM_TEMPERATURE=0.1
 pytest
 ```
 
-All 81 tests run against a mocked LLM client — no Ollama required.
+The default 114-test suite uses mocked LLM calls — no Ollama required.
 
 ### Run live tests (requires Ollama)
 
@@ -573,8 +608,7 @@ To rebuild the index from scratch:
 
 ```bash
 rm data/index.db data/index.db-wal data/index.db-shm
-stm32-assistant-index
-python -m src.parser.register_extractor
+stm32-assistant-bootstrap
 ```
 
 ### Out of VRAM

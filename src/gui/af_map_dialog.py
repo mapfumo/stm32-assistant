@@ -15,10 +15,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from src.config import settings
+from src.config import BUNDLED_DATA_DIR, settings
 from src.gui.theme import DARK_THEME_QSS
 
 AF_MAP_PATH = settings.data_dir / "af_maps" / "af_mappings.json"
+if not AF_MAP_PATH.exists():
+    AF_MAP_PATH = BUNDLED_DATA_DIR / "af_maps" / "af_mappings.json"
 
 
 def load_af_maps() -> dict:

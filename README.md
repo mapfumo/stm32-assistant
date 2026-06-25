@@ -4,14 +4,13 @@
 
 **Local AI-powered assistant for STM32 microcontrollers**
 
-RAG over official ST reference manuals · Deterministic calculators · HAL / LL / Register code generation
+RAG over official ST reference manuals · Deterministic calculators · C, C++, and embedded Rust
 
 ![Python](https://img.shields.io/badge/Python-3.12+-blue?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
 ![LLM](https://img.shields.io/badge/LLM-Ollama%20%7C%20LM%20Studio-orange)
-![Tests](https://img.shields.io/badge/Tests-81%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/Embeddings-100%25-brightgreen)
+![CI](https://img.shields.io/badge/CI-pytest%20%7C%20ruff%20%7C%20mypy-brightgreen)
 
 </div>
 
@@ -24,7 +23,11 @@ STM32 Assistant is a **local, offline AI tool** that answers questions about STM
 1. **Retrieves** relevant pages from official ST reference manual PDFs (hybrid keyword + embedding search)
 2. **Computes** exact register values using deterministic calculators (PLL divisors, baud rates, I2C timing, etc.)
 3. **Injects** both into the LLM prompt so the generated code is grounded in real documentation and correct math
-4. **Returns** three parallel code solutions — HAL, LL, and direct register-level — plus expert pillars and a pedagogy explanation
+4. **Returns** three parallel code solutions — HAL, LL/PAC, and direct register-level — plus expert pillars and a pedagogy explanation
+
+The desktop application also keeps short conversation context, provides
+structured peripheral lessons, and includes deterministic troubleshooting and
+visualization tools.
 
 > **Why?** LLMs are great at code structure but terrible at STM32 arithmetic. `PLLM=4, PLLN=180, PLLP=2` isn't something you want an LLM to guess — it should be *calculated*. This tool does the math deterministically and lets the LLM focus on code generation.
 
@@ -39,7 +42,7 @@ STM32 Assistant is a **local, offline AI tool** that answers questions about STM
 │  STM32 Assistant          Local AI-powered embedded systems expert  ● API│
 │                                                          qwen2.5-coder:14b│
 ├─────────────────────────────────────────────────────────────────────────┤
-│  Chip: [F446RE ▾]   Language: (•) C  ( ) C++   LLM: [Ollama ▾]          │
+│  Chip: [F446RE ▾]   (•) C  ( ) C++  ( ) Rust   LLM: [Ollama ▾]          │
 ├─────────────────────────────────────────────────────────────────────────┤
 │  ┌─────────────────────────────────────────────────────────┐  [    Ask ]│
 │  │ Ask about STM32 peripherals...                          │  ● ● ●     │
@@ -183,9 +186,12 @@ User Query
 
 Every response includes three levels of abstraction so you can pick what fits your project:
 
-- **HAL** — High-level abstraction (`HAL_RCC_OscConfig()`, `HAL_UART_Init()`)
-- **LL** — Low-level library (`LL_RCC_PLL_ConfigDomain_SYS()`, `LL_USART_Enable()`)
-- **Register** — Direct register writes (`RCC->PLLCFGR = 0x24003010;`)
+- **C/C++** — HAL, LL, and direct register writes.
+- **Rust HAL** — chip-family `no_std` HAL crate, PAC access, and unsafe raw-register access.
+- **Rust Embassy** — async Embassy APIs, PAC access, and unsafe raw-register access.
+
+Rust dependency versions, target triples, chip features, and device assumptions
+come from the selected chip profile and are included in the pedagogy panel.
 
 Plus:
 - **Expert Pillars** — side effects, resource cost, and verification steps
@@ -226,20 +232,32 @@ pip install -e '.[dev]'
 
 ```bash
 # For Ollama
-ollama pull qwen2.5-coder:14b
+ollama pull qwen2.5-coder:14b-instruct
 ollama pull nomic-embed-text
 ```
 
 ### Run
 
 ```bash
-# One command — starts API + GUI together
+# First run builds the local page and register indexes automatically
 ./run.sh
 
-# Or run separately:
+# Or bootstrap and run separately:
+stm32-assistant-bootstrap
 stm32-assistant-api    # API server on :8000
 stm32-assistant-gui    # Desktop GUI (needs API running)
 ```
+
+Build semantic embeddings after Ollama is running:
+
+```bash
+stm32-assistant-bootstrap --embeddings
+```
+
+Source checkouts include the current reference manuals. Wheel installations
+keep writable indexes under the platform user-data directory and require the
+manual PDFs to be placed in its `pdfs/` subdirectory before bootstrapping.
+On Linux the default is `~/.local/share/stm32-assistant`.
 
 ### Query the API Directly
 
@@ -249,9 +267,24 @@ curl -X POST http://localhost:8000/api/query \
   -d '{
     "chip_part": "F446RE",
     "query": "configure system clock for 180 MHz using HSE 8 MHz",
-    "language": "C"
+    "language": "C",
+    "backend": "ollama"
   }' | jq .
 ```
+
+For Rust:
+
+```json
+{
+  "chip_part": "F446RE",
+  "query": "configure USART2 baud 115200",
+  "language": "Rust",
+  "rust_framework": "embassy"
+}
+```
+
+The response remains backward-compatible: `hal` contains Rust HAL or Embassy
+code, `ll` contains PAC code, and `register` contains raw-register Rust.
 
 **Response:**
 
@@ -319,7 +352,7 @@ curl -X POST http://localhost:8000/api/query \
 }
 ```
 
-3. Reindex: `stm32-assistant-index`
+3. Rebuild local data: `stm32-assistant-bootstrap`
 
 See [`docs/adding_a_chip.md`](docs/adding_a_chip.md) for full details.
 
@@ -353,6 +386,7 @@ stm32-assistant/
 │   ├── config.py                   # Pydantic settings (env-driven)
 │   ├── profiles.py                 # Chip profile loader
 │   ├── parser/
+│   │   ├── bootstrap.py            # Pages + registers + optional embeddings
 │   │   ├── db.py                   # SQLite schema + connection
 │   │   ├── indexer.py              # PDF → pages table (pypdf, incremental)
 │   │   └── register_extractor.py   # PDF → registers table (pdfplumber)
@@ -369,6 +403,7 @@ stm32-assistant/
 │   │   └── timer_pwm.py            # PSC/ARR/CCR for PWM
 │   ├── engine/
 │   │   ├── llm_client.py           # OpenAI-compatible (Ollama + LM Studio)
+│   │   ├── lesson_engine.py        # Structured peripheral lessons
 │   │   ├── prompts.py              # Jinja2 templates (JSON schema)
 │   │   └── expert_engine.py        # Orchestrates retrieval + calc + LLM
 │   ├── api/
@@ -376,11 +411,12 @@ stm32-assistant/
 │   │   ├── routes.py               # API endpoints
 │   │   └── schemas.py              # Pydantic request/response models
 │   └── gui/
+│       ├── lesson_dialog.py        # Learning hub
 │       ├── main_window.py          # PySide6 QMainWindow (dark theme)
 │       ├── workers.py              # QThread HTTP worker
 │       ├── syntax.py               # Pygments C syntax highlighter
 │       └── theme.py                # Catppuccin Mocha QSS stylesheet
-├── tests/                          # 81 tests (mocked LLM) + 3 live tests
+├── tests/                          # Mocked default suite + opt-in live tests
 └── docs/
     ├── architecture.md             # Full architecture doc
     ├── adding_a_chip.md            # How to add chip support
@@ -396,11 +432,14 @@ All settings are env-driven (prefix `STM32_ASSISTANT_`) or via `.env`:
 | Variable | Default | Description |
 |---|---|---|
 | `STM32_ASSISTANT_LLM_BACKEND` | `ollama` | `ollama` or `lmstudio` |
-| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b` | LLM model name |
+| `STM32_ASSISTANT_LLM_MODEL` | `qwen2.5-coder:14b-instruct` | LLM model name |
 | `STM32_ASSISTANT_EMBED_MODEL` | `nomic-embed-text` | Embedding model |
+| `STM32_ASSISTANT_USE_EMBEDDINGS` | `true` | Rerank with vectors when available |
 | `STM32_ASSISTANT_LLM_TEMPERATURE` | `0.2` | Low = deterministic |
 | `STM32_ASSISTANT_LLM_MAX_TOKENS` | `4096` | Max response tokens |
 | `STM32_ASSISTANT_RETRIEVAL_TOP_K` | `5` | Context chunks to retrieve |
+| `STM32_ASSISTANT_API_HOST` | `127.0.0.1` | API bind address |
+| `STM32_ASSISTANT_API_PORT` | `8000` | API port |
 
 See [`docs/user_manual.md`](docs/user_manual.md) for the full list.
 
@@ -414,6 +453,12 @@ pytest
 
 # Live tests: requires Ollama running
 pytest -m live
+
+# Verify pinned Rust crate and target combinations
+cargo check --manifest-path tests/rust_fixtures/Cargo.toml --target thumbv7em-none-eabihf --features f446-hal
+cargo check --manifest-path tests/rust_fixtures/Cargo.toml --target thumbv7em-none-eabihf --features f446-embassy
+cargo check --manifest-path tests/rust_fixtures/Cargo.toml --target thumbv7em-none-eabihf --features wl55-hal
+cargo check --manifest-path tests/rust_fixtures/Cargo.toml --target thumbv7em-none-eabihf --features wl55-embassy
 
 # Lint + type check
 ruff check .
@@ -451,7 +496,7 @@ mypy src
    - 360 MHz ÷ 2 (PLLP) → **180 MHz SYSCLK** ✓
    - Flash latency = 5 wait states (from the latency table)
 4. **Prompt**: Jinja2 template combines context + calculator output + JSON schema
-5. **LLM**: `qwen2.5-coder:14b` generates HAL, LL, and register code using the exact values
+5. **LLM**: `qwen2.5-coder:14b-instruct` generates HAL, LL, and register code using the exact values
 6. **Response**: Validated JSON with `hal`, `ll`, `register`, `expert_pillars`, `pedagogy`
 
 ---
@@ -459,6 +504,10 @@ mypy src
 ## License
 
 MIT
+
+The source code is MIT licensed. The bundled STMicroelectronics manuals remain
+subject to STMicroelectronics' own terms; verify redistribution rights before
+publishing a release that includes those PDFs.
 
 ---
 

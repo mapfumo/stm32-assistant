@@ -13,6 +13,26 @@
     "q_range": [2, 15]
   },
   "hse_default_mhz": 8,
+  "rust": {
+    "device": "STM32F446RE",
+    "target": "thumbv7em-none-eabihf",
+    "hal": {
+      "crate": "stm32f4xx-hal",
+      "version": "0.23.0",
+      "features": ["stm32f446"]
+    },
+    "pac": {
+      "crate": "stm32f4",
+      "version": "0.16.0",
+      "module": "stm32f446",
+      "features": ["stm32f446", "rt"]
+    },
+    "embassy": {
+      "crate": "embassy-stm32",
+      "version": "0.6.0",
+      "features": ["stm32f446re", "exti", "time", "time-driver-any", "unstable-pac"]
+    }
+  },
   "flash_latency_table": [
     { "max_sysclk_mhz": 30, "latency_ws": 0 },
     { "max_sysclk_mhz": 60, "latency_ws": 1 },

@@ -426,4 +426,23 @@ QPushButton#af_button:pressed {
     background-color: #fab387;
     color: #1e1e2e;
 }
+
+QPushButton#lesson_button {
+    background-color: transparent;
+    color: #cba6f7;
+    border: 1px solid #cba6f7;
+    border-radius: 6px;
+    padding: 6px 16px;
+    font-weight: bold;
+}
+
+QPushButton#lesson_button:hover {
+    background-color: #cba6f7;
+    color: #1e1e2e;
+}
+
+QPushButton#lesson_button:pressed {
+    background-color: #b4befe;
+    color: #1e1e2e;
+}
 """

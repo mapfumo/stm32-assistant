@@ -14,6 +14,11 @@ source "$VENV/bin/activate"
 
 API_PID=""
 
+if ! stm32-assistant-bootstrap --check; then
+    echo "Local database is missing or incomplete. Building page and register indexes..."
+    stm32-assistant-bootstrap
+fi
+
 cleanup() {
     [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null
     wait 2>/dev/null
@@ -27,7 +32,7 @@ API_PID=$!
 
 sleep 2
 
-if curl -s http://localhost:8000/api/health > /dev/null 2>&1; then
+if curl -s http://127.0.0.1:8000/api/health > /dev/null 2>&1; then
     echo "API is healthy (PID $API_PID)"
 else
     echo "Warning: API health check failed, starting GUI anyway"

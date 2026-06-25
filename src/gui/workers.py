@@ -7,6 +7,8 @@ import time
 import httpx
 from PySide6.QtCore import QThread, Signal
 
+from src.profiles import rust_setup_for
+
 
 class QueryWorker(QThread):
     response_ready = Signal(dict)
@@ -19,6 +21,10 @@ class QueryWorker(QThread):
         chip_part: str,
         query: str,
         language: str = "C",
+        rust_framework: str | None = None,
+        backend: str | None = None,
+        model: str | None = None,
+        conversation: list[dict] | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -26,6 +32,10 @@ class QueryWorker(QThread):
         self.chip_part = chip_part
         self.query = query
         self.language = language
+        self.rust_framework = rust_framework
+        self.backend = backend
+        self.model = model
+        self.conversation = conversation or []
 
     def run(self) -> None:
         try:
@@ -37,6 +47,10 @@ class QueryWorker(QThread):
                         "chip_part": self.chip_part,
                         "query": self.query,
                         "language": self.language,
+                        "rust_framework": self.rust_framework,
+                        "backend": self.backend,
+                        "model": self.model,
+                        "conversation": self.conversation,
                     },
                 )
                 resp.raise_for_status()
@@ -67,7 +81,10 @@ class StreamingQueryWorker(QThread):
         chip_part: str,
         query: str,
         language: str = "C",
+        rust_framework: str | None = None,
+        backend: str | None = None,
         model: str | None = None,
+        conversation: list[dict] | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -75,7 +92,10 @@ class StreamingQueryWorker(QThread):
         self.chip_part = chip_part
         self.query = query
         self.language = language
+        self.rust_framework = rust_framework
+        self.backend = backend
         self.model = model
+        self.conversation = conversation or []
 
     def run(self) -> None:
         accumulated = ""
@@ -93,7 +113,10 @@ class StreamingQueryWorker(QThread):
                         "chip_part": self.chip_part,
                         "query": self.query,
                         "language": self.language,
+                        "rust_framework": self.rust_framework,
+                        "backend": self.backend,
                         "model": self.model,
+                        "conversation": self.conversation,
                     },
                 ) as resp,
             ):
@@ -183,6 +206,11 @@ class StreamingQueryWorker(QThread):
         pillars = data.get("expert_pillars", {})
         if not isinstance(pillars, dict):
             pillars = {}
+        pedagogy = data.get("pedagogy", "")
+        if self.language == "Rust":
+            setup = rust_setup_for(self.chip_part, self.rust_framework or "hal")
+            if setup and not pedagogy.startswith("Rust setup:\n"):
+                pedagogy = f"Rust setup:\n{setup}\n\n{pedagogy}"
         return {
             "hal": data.get("hal", ""),
             "ll": data.get("ll", ""),
@@ -192,6 +220,6 @@ class StreamingQueryWorker(QThread):
                 "resource_cost": pillars.get("resource_cost", "N/A"),
                 "verification": pillars.get("verification", "N/A"),
             },
-            "pedagogy": data.get("pedagogy", ""),
+            "pedagogy": pedagogy,
             "calculator_output": None,
         }

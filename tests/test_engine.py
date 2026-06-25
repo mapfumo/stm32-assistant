@@ -106,8 +106,80 @@ class TestExpertEngine:
             result = engine.query("F446RE", "test")
             assert result["hal"] == "HAL_RCC_OscConfig(&init);"
 
+    def test_conversation_is_rendered(self, mock_engine):
+        prompt = mock_engine._render_prompt(
+            "F446RE",
+            "now use USART3",
+            "C",
+            [],
+            None,
+            [
+                {"role": "user", "query": "configure USART2"},
+                {
+                    "role": "assistant",
+                    "hal": "HAL_UART_Init(&huart2);",
+                    "ll": "LL_USART_Enable(USART2);",
+                    "register": "USART2->CR1 |= USART_CR1_UE;",
+                    "pedagogy": "USART2 was configured.",
+                },
+            ],
+        )
+        assert "Previous conversation context" in prompt
+        assert "configure USART2" in prompt
+        assert "LL_USART_Enable(USART2)" in prompt
+
+    def test_query_accepts_request_local_llm(self, mock_engine):
+        override = MockLLMClient(response=VALID_RESPONSE)
+        result = mock_engine.query(
+            "F446RE",
+            "configure clock",
+            llm_client=override,
+        )
+        assert result["hal"] == "HAL_RCC_OscConfig(&init);"
+        assert mock_engine.llm.model == "mock"
+
+    def test_rust_hal_prompt_uses_profile_metadata(self, mock_engine):
+        prompt = mock_engine._render_prompt(
+            "F446RE",
+            "configure USART2",
+            "Rust",
+            [],
+            None,
+            rust_framework="hal",
+        )
+        assert "stm32f4xx-hal 0.23.0" in prompt
+        assert "thumbv7em-none-eabihf" in prompt
+        assert "Rust framework: hal" in prompt
+
+    def test_rust_embassy_prompt_uses_exact_device_feature(self, mock_engine):
+        prompt = mock_engine._render_prompt(
+            "WL5x",
+            "configure USART2",
+            "Rust",
+            [],
+            None,
+            rust_framework="embassy",
+        )
+        assert "embassy-stm32 0.6.0" in prompt
+        assert "stm32wl55cc-cm4" in prompt
+        assert "STM32WL55CC Cortex-M4" in prompt
+
+    def test_rust_query_prefixes_setup(self, mock_engine):
+        result = mock_engine.query(
+            "F446RE",
+            "configure USART2",
+            language="Rust",
+            rust_framework="hal",
+        )
+        assert result["pedagogy"].startswith("Rust setup:\n")
+        assert 'stm32f4xx-hal = { version = "0.23.0"' in result["pedagogy"]
+
 
 class TestLLMClient:
+    def test_backend_selects_matching_base_url(self):
+        client = LLMClient(backend="lmstudio", model="test-model")
+        assert client.base_url.endswith(":1234/v1")
+
     def test_chat_calls_openai_endpoint(self):
         client = LLMClient(base_url="http://localhost:11434/v1", model="test-model")
         with patch("httpx.Client") as mock_client_cls:

@@ -1,15 +1,25 @@
 from __future__ import annotations
 
-from pygments.lexers import CLexer
+from pygments.lexers import CLexer, CppLexer, RustLexer
 from pygments.token import Token
 from PySide6.QtGui import QFont, QSyntaxHighlighter, QTextCharFormat
 
 
-class CSyntaxHighlighter(QSyntaxHighlighter):
-    def __init__(self, parent=None):
+class CodeSyntaxHighlighter(QSyntaxHighlighter):
+    def __init__(self, parent=None, language: str = "C"):
         super().__init__(parent)
         self.lexer = CLexer()
         self._formats = self._build_formats()
+        self.set_language(language)
+
+    def set_language(self, language: str) -> None:
+        lexers = {
+            "C": CLexer,
+            "C++": CppLexer,
+            "Rust": RustLexer,
+        }
+        self.lexer = lexers.get(language, CLexer)()
+        self.rehighlight()
 
     def _build_formats(self) -> dict:
         formats = {}
@@ -72,3 +82,6 @@ class CSyntaxHighlighter(QSyntaxHighlighter):
                 return self._formats[t]
             t = t.parent
         return None
+
+
+CSyntaxHighlighter = CodeSyntaxHighlighter

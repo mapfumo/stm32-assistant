@@ -38,16 +38,28 @@ class QueryHistory:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(self._entries, indent=2, ensure_ascii=False))
 
-    def add(self, query: str, chip: str, language: str = "C") -> None:
+    def add(
+        self,
+        query: str,
+        chip: str,
+        language: str = "C",
+        rust_framework: str | None = None,
+    ) -> None:
         entry = {
             "query": query,
             "chip": chip,
             "language": language,
+            "rust_framework": rust_framework,
             "timestamp": datetime.now().isoformat(timespec="seconds"),
             "starred": False,
         }
         for existing in self._entries:
-            if existing["query"] == query and existing["chip"] == chip:
+            if (
+                existing["query"] == query
+                and existing["chip"] == chip
+                and existing.get("language", "C") == language
+                and existing.get("rust_framework") == rust_framework
+            ):
                 existing["timestamp"] = entry["timestamp"]
                 self._save()
                 return
@@ -72,7 +84,7 @@ class QueryHistory:
 
 
 class HistorySidebar(QWidget):
-    query_selected = Signal(str, str, str)
+    query_selected = Signal(str, str, str, object)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -133,8 +145,14 @@ class HistorySidebar(QWidget):
 
         layout.addLayout(btn_layout)
 
-    def add_entry(self, query: str, chip: str, language: str = "C") -> None:
-        self.history.add(query, chip, language)
+    def add_entry(
+        self,
+        query: str,
+        chip: str,
+        language: str = "C",
+        rust_framework: str | None = None,
+    ) -> None:
+        self.history.add(query, chip, language, rust_framework)
         self.refresh()
 
     def refresh(self) -> None:
@@ -142,9 +160,12 @@ class HistorySidebar(QWidget):
         for entry in self.history.get_entries():
             star = "★ " if entry.get("starred") else "  "
             chip = entry.get("chip", "?")
+            language = entry.get("language", "C")
+            framework = entry.get("rust_framework")
+            mode = f"{language}/{framework}" if language == "Rust" and framework else language
             query = entry.get("query", "")[:40]
             ts = entry.get("timestamp", "")[:10]
-            text = f"{star}[{chip}] {query}\n    {ts}"
+            text = f"{star}[{chip} · {mode}] {query}\n    {ts}"
             item = QListWidgetItem(text)
             item.setData(Qt.ItemDataRole.UserRole, entry)
             self.list_widget.addItem(item)
@@ -156,6 +177,7 @@ class HistorySidebar(QWidget):
                 entry.get("query", ""),
                 entry.get("chip", ""),
                 entry.get("language", "C"),
+                entry.get("rust_framework"),
             )
 
     def _on_star(self) -> None:

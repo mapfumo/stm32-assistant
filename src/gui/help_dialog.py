@@ -25,6 +25,10 @@ text streams in live.</p>
 <b style="color:#a6e3a1;">LL</b>, and <b style="color:#fab387;">Register</b>.
 This lets you compare the three abstraction levels at a glance and learn the
 mapping between them.</p>
+<p>Select <b>Rust</b> to switch the panels to <b>Rust HAL/PAC/Raw Register</b>.
+The Rust framework selector chooses traditional <code>no_std</code> HAL or
+Embassy async code. Cargo dependencies and the target triple appear in the
+pedagogy panel.</p>
 <p>Each panel has a <b>Copy</b> button to copy the code to your clipboard.</p>
 <p><b>Hover over any register name</b> (e.g. RCC_PLLCFGR, RCC_CR) to see a
 tooltip with its offset, reset value, and description from the database.</p>
@@ -51,6 +55,13 @@ and descriptions — pulled from the official reference manual, no LLM involved.
 for the selected chip. Shows which pins can be used for each peripheral signal
 (USART_TX, I2C_SCL, SPI_MOSI, etc.) with their AF numbers.</p>
 <p>For example, USART2_TX can use PA2 (AF7) or PD5 (AF7).</p>
+
+<h3 style="color:#cba6f7;">Lessons (Learning Hub)</h3>
+<p>Click the purple <b>Lessons</b> button to open the interactive learning hub.
+Structured lessons with conceptual explanations, register details, configuration
+sequences, common pitfalls, and practice exercises.</p>
+<p>Available lessons: GPIO, Clock/PLL, USART, I2C, SPI, Timer/PWM, ADC,
+Interrupts/NVIC, DMA.</p>
 
 <h3 style="color:#cba6f7;">Clock Tree Visualizer</h3>
 <p>Click the purple <b>Clock Tree</b> button to see a visual diagram of the

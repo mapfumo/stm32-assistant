@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from typing import Literal
 
 import httpx
 
@@ -12,12 +13,17 @@ class LLMClient:
     def __init__(
         self,
         base_url: str | None = None,
+        backend: Literal["ollama", "lmstudio"] | None = None,
         model: str | None = None,
         temperature: float | None = None,
         max_tokens: int | None = None,
         timeout: int | None = None,
     ) -> None:
-        self.base_url = base_url or settings.base_url
+        self.backend = backend or settings.llm_backend
+        backend_url = (
+            settings.ollama_base_url if self.backend == "ollama" else settings.lmstudio_base_url
+        )
+        self.base_url = base_url or backend_url
         self.model = model or settings.llm_model
         self.temperature = temperature if temperature is not None else settings.llm_temperature
         self.max_tokens = max_tokens or settings.llm_max_tokens
@@ -88,6 +94,7 @@ class LLMClient:
 class MockLLMClient:
     def __init__(self, response: str = "{}") -> None:
         self.response = response
+        self.backend = "mock"
         self.model = "mock"
         self.base_url = "mock://local"
         self.temperature = 0.0

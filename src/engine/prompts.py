@@ -1,30 +1,31 @@
-SYSTEM_PROMPT = """You are an STM32 embedded systems expert assistant. You provide
-authoritative, accurate answers grounded in the provided reference manual context
-and deterministic calculator output. You always return a valid JSON object.
+SYSTEM_PROMPT = """You are an STM32 embedded systems expert assistant. Provide
+authoritative answers grounded in the supplied ST reference-manual context and
+deterministic calculator output. Generate complete code for the requested
+language and framework. Always return one valid JSON object with no markdown
+outside it."""
 
-Here is an example of a GOOD response for "configure GPIOA pin 5 as output push-pull":
-
-{
-  "hal": "GPIO_InitTypeDef GPIO_InitStruct = {0};\\n__HAL_RCC_GPIOA_CLK_ENABLE();\\nGPIO_InitStruct.Pin = GPIO_PIN_5;\\nGPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;\\nGPIO_InitStruct.Pull = GPIO_NOPULL;\\nGPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;\\nHAL_GPIO_Init(GPIOA, &GPIO_InitStruct);",
-  "ll": "LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_GPIOA);\\nLL_GPIO_SetPinMode(GPIOA, LL_GPIO_PIN_5, LL_GPIO_MODE_OUTPUT);\\nLL_GPIO_SetPinOutputType(GPIOA, LL_GPIO_PIN_5, LL_GPIO_OUTPUT_PUSHPULL);\\nLL_GPIO_SetPinPull(GPIOA, LL_GPIO_PIN_5, LL_GPIO_PULL_NO);\\nLL_GPIO_SetPinSpeed(GPIOA, LL_GPIO_PIN_5, LL_GPIO_SPEED_FREQ_LOW);",
-  "register": "RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;\\nGPIOA->MODER &= ~(3U << (5 * 2));\\nGPIOA->MODER |= (1U << (5 * 2));\\nGPIOA->OTYPER &= ~(1U << 5);\\nGPIOA->PUPDR &= ~(3U << (5 * 2));",
-  "expert_pillars": {
-    "side_effect": "Enabling GPIOA clock consumes power. Disable the clock when the pin is unused.",
-    "resource_cost": "~20 bytes Flash, 0 SRAM",
-    "verification": "Read back GPIOA->MODER, bits 10-11 should read 01"
-  },
-  "pedagogy": "GPIO pins are configured via the MODER register (2 bits per pin). Pin 5 uses bits 10-11. Mode 01 = general purpose output. Push-pull output type is set via OTYPER bit 5 = 0."
-}
-
-Notice how each field contains REAL, complete C code — not placeholder text. Always fill every field with real code and real explanations."""
-
-USER_PROMPT = """You are configuring an STM32 microcontroller. Generate real, working C code
-for the user's request. Return ONLY a JSON object — no markdown fences, no
-explanation outside the JSON.
+USER_PROMPT = """You are configuring an STM32 microcontroller. Generate real,
+working {{ language }} code for the user's request. Return ONLY a JSON object
+with no markdown fences and no explanation outside the JSON.
 
 Chip: {{ chip_part }}
 Query: {{ query }}
 Language: {{ language }}
+{% if language == "Rust" %}
+Rust framework: {{ rust_framework }}
+Rust device: {{ rust_config.device }}
+Rust target: {{ rust_config.target }}
+Traditional HAL crate: {{ rust_config.hal.crate }} {{ rust_config.hal.version }}
+Traditional HAL features: {{ rust_config.hal.features | join(", ") }}
+PAC crate: {{ rust_config.pac.crate }} {{ rust_config.pac.version }}
+PAC module: {{ rust_config.pac.module }}
+PAC features: {{ rust_config.pac.features | join(", ") }}
+Embassy crate: {{ rust_config.embassy.crate }} {{ rust_config.embassy.version }}
+Embassy features: {{ rust_config.embassy.features | join(", ") }}
+{% if rust_config.assumption %}
+Device assumption: {{ rust_config.assumption }}
+{% endif %}
+{% endif %}
 
 {% if calculator_output %}
 DETERMINISTIC CALCULATOR OUTPUT (use these exact register values in the code):
@@ -42,17 +43,34 @@ Reference manual context (from the official ST manual):
 {% endfor %}
 {% endif %}
 
-Respond with a JSON object having EXACTLY these keys. Replace the placeholder
-descriptions with real C code and real explanations:
+Respond with a JSON object having EXACTLY these keys.
 
+{% if language == "Rust" %}
 {
-  "hal": "<complete C code using HAL functions, e.g. HAL_RCC_OscConfig()>",
-  "ll": "<complete C code using LL functions, e.g. LL_RCC_PLL_ConfigDomain_SYS()>",
-  "register": "<complete C code using direct register writes, e.g. RCC->PLLCFGR = ...>",
+  "hal": "<complete no_std Rust code using {% if rust_framework == 'embassy' %}Embassy async APIs{% else %}the configured chip-family HAL crate{% endif %}>",
+  "ll": "<complete no_std Rust code using the configured PAC or embassy_stm32::pac>",
+  "register": "<complete no_std Rust code using unsafe volatile access to documented register addresses>",
+  "expert_pillars": {
+    "side_effect": "<specific warnings and side effects for this configuration>",
+    "resource_cost": "<estimated Flash/SRAM usage>",
+    "verification": "<specific register and value to inspect>"
+  },
+  "pedagogy": "Rust setup:\\n{{ rust_setup | replace('\n', '\\n') }}\\n\\n<2-3 sentence technical explanation>"
+}
+Use #![no_std] and #![no_main] where appropriate. Do not use std. Keep unsafe
+operations confined to the raw-register field. Use the exact crate versions,
+features, target, and device assumption above.
+{% else %}
+{
+  "hal": "<complete {{ language }} code using STM32 HAL functions>",
+  "ll": "<complete {{ language }} code using STM32 LL functions>",
+  "register": "<complete {{ language }} code using direct register writes>",
   "expert_pillars": {
     "side_effect": "<specific warnings and side effects for this configuration>",
     "resource_cost": "<estimated Flash/SRAM usage>",
     "verification": "<specific register address or value to check>"
   },
   "pedagogy": "<2-3 sentence technical explanation of how this works>"
-}"""
+}
+{% endif %}
+"""

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from src.parser.db import get_connection
 from src.retrieval.embeddings import EmbeddingSearch
 from src.retrieval.keyword import KeywordSearch
 
@@ -30,7 +31,7 @@ class HybridRetriever:
     ) -> list[dict]:
         kw_results = self.keyword.search(query, pdf_filter=pdf_filter, top_k=keyword_candidates)
 
-        if not kw_results or not use_embeddings:
+        if not kw_results or not use_embeddings or not self._has_embeddings():
             return self._dedupe(kw_results[:top_k])
 
         try:
@@ -39,6 +40,20 @@ class HybridRetriever:
             return self._dedupe(ranked[:top_k])
         except Exception:
             return self._dedupe(kw_results[:top_k])
+
+    def _has_embeddings(self) -> bool:
+        conn = get_connection(self.keyword.db_path)
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'vec_pages'"
+            ).fetchone()
+            if row is None:
+                return False
+            return conn.execute("SELECT 1 FROM vec_pages LIMIT 1").fetchone() is not None
+        except Exception:
+            return False
+        finally:
+            conn.close()
 
     def _rerank_by_embedding(self, results: list[dict], query_embedding: list[float]) -> list[dict]:
         import json

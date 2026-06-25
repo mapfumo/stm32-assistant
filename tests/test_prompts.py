@@ -61,6 +61,42 @@ class TestPromptRendering:
         assert "STM32" in SYSTEM_PROMPT
         assert "JSON" in SYSTEM_PROMPT
 
+    def test_rust_prompt_renders_framework_schema(self):
+        tmpl = Template(USER_PROMPT)
+        rendered = tmpl.render(
+            chip_part="F446RE",
+            query="configure USART2",
+            language="Rust",
+            rust_framework="embassy",
+            rust_config={
+                "device": "STM32F446RE",
+                "target": "thumbv7em-none-eabihf",
+                "hal": {
+                    "crate": "stm32f4xx-hal",
+                    "version": "0.23.0",
+                    "features": ["stm32f446"],
+                },
+                "pac": {
+                    "crate": "stm32f4",
+                    "version": "0.16.0",
+                    "module": "stm32f446",
+                    "features": ["stm32f446", "rt"],
+                },
+                "embassy": {
+                    "crate": "embassy-stm32",
+                    "version": "0.6.0",
+                    "features": ["stm32f446re", "unstable-pac"],
+                },
+            },
+            rust_setup="Target device: STM32F446RE",
+            context=[],
+            calculator_output=None,
+        )
+        assert "Rust framework: embassy" in rendered
+        assert "Embassy async APIs" in rendered
+        assert "unsafe volatile access" in rendered
+        assert "#![no_std]" in rendered
+
     def test_prompt_enforces_json_schema(self):
         tmpl = Template(USER_PROMPT)
         rendered = tmpl.render(

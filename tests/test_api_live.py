@@ -1,37 +1,36 @@
 from __future__ import annotations
 
-from pathlib import Path
+from unittest.mock import patch
 
+import httpx
 import pytest
-from fastapi.testclient import TestClient
+import pytest_asyncio
 
 from src.api.app import app
 from src.api.routes import reset_expert_engine
 from src.engine.expert_engine import ExpertEngine
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
 
 @pytest.mark.live
 class TestApiLive:
-    @pytest.fixture
-    def client(self):
+    @pytest_asyncio.fixture
+    async def client(self):
         reset_expert_engine()
-        return TestClient(app)
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport,
+            base_url="http://test",
+        ) as test_client:
+            yield test_client
 
-    def test_health_live(self, client):
-        r = client.get("/api/health")
-        assert r.status_code == 200
-        data = r.json()
-        if data["status"] == "healthy":
-            print(f"LLM model: {data['model']}")
+    async def test_health_live(self, client):
+        response = await client.get("/api/health")
+        assert response.status_code == 200
 
-    def test_query_live_clock(self, client):
+    async def test_query_live_clock(self, client):
         engine = ExpertEngine(use_embeddings=False)
-        with __import__("unittest.mock").patch(
-            "src.api.routes.get_expert_engine", return_value=engine
-        ):
-            r = client.post(
+        with patch("src.api.routes.get_expert_engine", return_value=engine):
+            response = await client.post(
                 "/api/query",
                 json={
                     "chip_part": "F446RE",
@@ -39,20 +38,15 @@ class TestApiLive:
                     "language": "C",
                 },
             )
-            assert r.status_code == 200
-            data = r.json()
-            assert data["hal"]
-            assert data["register"]
-            print(f"\nHAL: {data['hal'][:200]}")
-            print(f"Register: {data['register'][:200]}")
-            print(f"Pedagogy: {data['pedagogy'][:200]}")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["hal"]
+        assert data["register"]
 
-    def test_query_live_usart(self, client):
+    async def test_query_live_usart(self, client):
         engine = ExpertEngine(use_embeddings=False)
-        with __import__("unittest.mock").patch(
-            "src.api.routes.get_expert_engine", return_value=engine
-        ):
-            r = client.post(
+        with patch("src.api.routes.get_expert_engine", return_value=engine):
+            response = await client.post(
                 "/api/query",
                 json={
                     "chip_part": "F446RE",
@@ -60,7 +54,53 @@ class TestApiLive:
                     "language": "C",
                 },
             )
-            assert r.status_code == 200
-            data = r.json()
-            assert data["hal"]
-            print(f"\nUSART HAL: {data['hal'][:300]}")
+        assert response.status_code == 200
+        assert response.json()["hal"]
+
+    async def test_query_live_rust_hal(self, client):
+        engine = ExpertEngine(use_embeddings=False)
+        with patch("src.api.routes.get_expert_engine", return_value=engine):
+            response = await client.post(
+                "/api/query",
+                json={
+                    "chip_part": "F446RE",
+                    "query": "configure USART2 baud 115200",
+                    "language": "Rust",
+                    "rust_framework": "hal",
+                },
+            )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["hal"]
+        assert data["ll"]
+        assert "Rust setup:" in data["pedagogy"]
+
+    async def test_query_live_rust_embassy(self, client):
+        engine = ExpertEngine(use_embeddings=False)
+        with patch("src.api.routes.get_expert_engine", return_value=engine):
+            response = await client.post(
+                "/api/query",
+                json={
+                    "chip_part": "F446RE",
+                    "query": "configure USART2 baud 115200",
+                    "language": "Rust",
+                    "rust_framework": "embassy",
+                },
+            )
+        assert response.status_code == 200
+        assert response.json()["hal"]
+
+    async def test_query_live_wl_rust_hal(self, client):
+        engine = ExpertEngine(use_embeddings=False)
+        with patch("src.api.routes.get_expert_engine", return_value=engine):
+            response = await client.post(
+                "/api/query",
+                json={
+                    "chip_part": "WL5x",
+                    "query": "configure USART2 baud 115200",
+                    "language": "Rust",
+                    "rust_framework": "hal",
+                },
+            )
+        assert response.status_code == 200
+        assert "STM32WL55CC Cortex-M4" in response.json()["pedagogy"]

@@ -57,6 +57,7 @@ data/index.db-journal
 data/index.db-wal
 data/index.db-shm
 data/query_history.json
+tests/rust_fixtures/target/
 
 # Logs
 *.log

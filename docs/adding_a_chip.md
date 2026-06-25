@@ -1,7 +1,8 @@
 # Adding a New STM32 Chip
 
-Adding support for a new STM32 chip requires **no code changes** — just a
-new JSON profile file and the reference manual PDF.
+Adding C and C++ support for a new STM32 chip requires a JSON profile and the
+reference manual PDF. Embedded Rust support additionally requires verified
+crate, target, feature, and device metadata in the profile.
 
 ## Steps
 
@@ -35,6 +36,26 @@ Create a JSON file in `data/profiles/` named after the part number
     "r_range": [2, 8]
   },
   "hse_default_mhz": 24,
+  "rust": {
+    "device": "STM32G474RE",
+    "target": "thumbv7em-none-eabihf",
+    "hal": {
+      "crate": "stm32g4xx-hal",
+      "version": "<verified version>",
+      "features": ["stm32g474"]
+    },
+    "pac": {
+      "crate": "stm32g4",
+      "version": "<verified version>",
+      "module": "stm32g474",
+      "features": ["stm32g474", "rt"]
+    },
+    "embassy": {
+      "crate": "embassy-stm32",
+      "version": "<verified version>",
+      "features": ["stm32g474re", "exti", "time", "time-driver-any", "unstable-pac"]
+    }
+  },
   "flash_latency_table": [
     { "max_sysclk_mhz": 34, "latency_ws": 0 },
     { "max_sysclk_mhz": 68, "latency_ws": 1 },
@@ -70,14 +91,14 @@ Create a JSON file in `data/profiles/` named after the part number
 
 ### 3. Reindex
 
-Run the indexer to ingest the new PDF:
+Rebuild the page and register indexes:
 
 ```bash
-stm32-assistant-index
+stm32-assistant-bootstrap
 ```
 
-The indexer will detect the new PDF (by SHA256) and index it. Existing
-PDFs that haven't changed will be skipped.
+The bootstrap command detects the new PDF by SHA256, indexes it, and extracts
+structured registers. Existing PDF page data that has not changed is skipped.
 
 ### 4. Verify
 
@@ -107,6 +128,7 @@ curl -X POST http://localhost:8000/api/query \
 | `pll.n_range` | PLL N multiplier range `[min, max]` |
 | `pll.p_values` | Allowed P divider values (e.g. `[2, 4, 6, 8]`) |
 | `hse_default_mhz` | Default HSE frequency (Nucleo board typical) |
+| `rust` | Verified device, target, HAL/PAC/Embassy crates, versions, and features |
 | `flash_latency_table` | Flash wait states by max SysClk |
 | `peripherals.usart` | List of USART/UART peripherals with max APB clock |
 | `peripherals.i2c` | List of I2C peripherals with family (v1 or v2) |

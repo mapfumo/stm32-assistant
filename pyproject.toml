@@ -8,18 +8,19 @@ version = "0.1.0"
 description = "Local AI-powered STM32 microcontroller assistant with RAG over official reference manuals"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "STM32 Assistant" }]
 keywords = ["stm32", "embedded", "llm", "rag", "ollama", "fastapi", "pyside6"]
 
 dependencies = [
-    "fastapi>=0.115",
-    "uvicorn[standard]>=0.32",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
     "pypdf>=5.1",
     "pdfplumber>=0.11",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
-    "httpx>=0.27",
+    "httpx>=0.27,<1",
     "jinja2>=3.1",
     "PySide6>=6.8",
     "Pygments>=2.18",
@@ -29,20 +30,36 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.3",
+    "pytest>=8.3,<10",
     "pytest-asyncio>=0.24",
     "ruff>=0.7",
     "mypy>=1.13",
     "types-Pygments>=2.18",
+    "build>=1.2",
 ]
 
 [project.scripts]
 stm32-assistant-api = "src.api.app:main"
 stm32-assistant-gui = "src.gui.__main__:main"
 stm32-assistant-index = "src.parser.indexer:main"
+stm32-assistant-bootstrap = "src.parser.bootstrap:main"
 
 [tool.setuptools]
-packages = ["src", "src.api", "src.parser", "src.retrieval", "src.calculators", "src.engine", "src.gui"]
+packages = [
+    "data",
+    "data.af_maps",
+    "data.profiles",
+    "src",
+    "src.api",
+    "src.parser",
+    "src.retrieval",
+    "src.calculators",
+    "src.engine",
+    "src.gui",
+]
+
+[tool.setuptools.package-data]
+data = ["profiles/*.json", "af_maps/*.json"]
 
 [tool.ruff]
 line-length = 100

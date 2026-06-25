@@ -14,7 +14,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from src.gui.syntax import CSyntaxHighlighter
+from src.gui.syntax import CodeSyntaxHighlighter
 
 REGISTER_PATTERN = re.compile(r"\b([A-Z][A-Z0-9]+_[A-Z0-9_]+)\b")
 REGISTER_ACCESS_PATTERN = re.compile(r"([A-Za-z]+\d*)->([A-Za-z_]+)")
@@ -81,12 +81,12 @@ class CodePanel(QFrame):
         header_layout.setContentsMargins(8, 4, 8, 4)
         header_layout.setSpacing(6)
 
-        label = QLabel(self._title)
-        label.setStyleSheet(
+        self.title_label = QLabel(self._title)
+        self.title_label.setStyleSheet(
             f"color: {self._color}; font-weight: bold; font-size: 12px; padding: 2px 8px;"
             f" border-bottom: 2px solid {self._color};"
         )
-        header_layout.addWidget(label)
+        header_layout.addWidget(self.title_label)
         header_layout.addStretch()
 
         copy_btn = QPushButton("Copy")
@@ -101,8 +101,16 @@ class CodePanel(QFrame):
         font = QFont("Monospace", 10)
         font.setStyleHint(QFont.StyleHint.Monospace)
         self.text_edit.setFont(font)
-        self.text_edit.highlighter = CSyntaxHighlighter(self.text_edit.document())
+        self.text_edit.highlighter = CodeSyntaxHighlighter(self.text_edit.document())
         layout.addWidget(self.text_edit)
+
+    def set_title(self, title: str) -> None:
+        self._title = title
+        self.title_label.setText(title)
+
+    def set_language(self, language: str) -> None:
+        if self.text_edit.highlighter is not None:
+            self.text_edit.highlighter.set_language(language)
 
     def setPlainText(self, text: str) -> None:
         self.text_edit.setPlainText(text)
@@ -129,6 +137,7 @@ class CodePanel(QFrame):
 class CodeTextEdit(QPlainTextEdit):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.highlighter: CodeSyntaxHighlighter | None = None
         self.setReadOnly(True)
         self.setMouseTracking(True)
         self._tooltip_timer = QTimer(self)

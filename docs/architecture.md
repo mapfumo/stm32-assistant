@@ -36,6 +36,8 @@ User Query
 
 ### Parser (`src/parser/`)
 
+- **`bootstrap.py`** — Reproducible local setup for page indexing, register
+  extraction, and optional embedding generation.
 - **`indexer.py`** — pypdf-based PDF ingestion. SHA256-keyed incremental
   indexing: if a PDF hasn't changed, it's skipped. Pages stored in sqlite
   `pages` table with FTS5 virtual table for full-text search.
@@ -78,9 +80,11 @@ All calculators read chip parameters from `data/profiles/<PART>.json`.
   endpoint. Works with both Ollama and LM Studio. Supports streaming.
   `MockLLMClient` for testing.
 - **`prompts.py`** — Jinja2 templates that enforce the JSON response schema:
-  `{hal, ll, register, expert_pillars, pedagogy}`.
+  `{hal, ll, register, expert_pillars, pedagogy}` for C, C++, Rust HAL, and
+  Rust Embassy generation.
 - **`expert_engine.py`** — Orchestrates retrieval + calculator + LLM call.
   Parses and validates the JSON response with fallback on malformed output.
+- **`lesson_engine.py`** — Curated structured lessons for core STM32 topics.
 
 ### API (`src/api/`)
 
@@ -92,21 +96,27 @@ FastAPI application with routes:
 - `GET /api/registers/{name}` — structured register lookup
 - `GET /api/chips` — list supported chip profiles
 
+Blocking LLM and SQLite operations run outside the event loop. Streaming uses
+SSE with a queue-backed producer thread.
+
 ### GUI (`src/gui/`)
 
 PySide6 desktop application with dark theme (Catppuccin Mocha):
 - **History sidebar** — last 50 queries with star/favorite support, persisted to JSON
-- Chip selector, language radio (C/C++), LLM backend dropdown
+- Chip selector, language radio (C/C++/Rust), conditional Rust framework
+  dropdown, and LLM backend dropdown
 - Query input with Ask button (Enter to submit, Shift+Enter for newline)
 - **Deterministic math bar** — shows computed calculator values before LLM responds
 - **Streaming display** — tokens appear live as the LLM generates
-- Three tabbed code panels (HAL/LL/Register) with C syntax highlighting
-  (Pygments + QSyntaxHighlighter)
+- Three code panels that relabel to Rust HAL or Embassy/PAC/Raw Register and
+  switch between C, C++, and Rust syntax highlighting
 - Expert pillars and pedagogy panels below
 - **Clock Tree Visualizer** — visual diagram of HSE → PLL → SYSCLK → AHB/APB
 - **Register Visualizer** — 32-bit grid showing bit fields with descriptions
 - **Peripheral Troubleshooter** — step-by-step diagnostic checklists for
   USART, I2C, SPI, GPIO, Clock, Timer, ADC
+- **Lessons dialog** — structured peripheral learning hub
+- **Conversation context** — recent turns are included in follow-up prompts
 - **Help dialog** — built-in quick guide for all features
 - Background QThread HTTP worker for non-blocking queries
 

@@ -16,16 +16,26 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from src.config import settings
 from src.engine.troubleshooter import Troubleshooter
 from src.gui.af_map_dialog import AFMapDialog
 from src.gui.clock_tree_widget import ClockTreeDialog
 from src.gui.code_panel import CodePanel, QueryInput
 from src.gui.help_dialog import HelpDialog
 from src.gui.history_sidebar import HistorySidebar
+from src.gui.lesson_dialog import LessonDialog
 from src.gui.register_visualizer import RegisterVisualizer
 from src.gui.theme import DARK_THEME_QSS
 from src.gui.workers import StreamingQueryWorker
 from src.profiles import list_profiles
+
+
+def code_panel_mode(language: str, rust_framework: str | None) -> tuple[str, str, str]:
+    if language != "Rust":
+        return "HAL", "LL", "Register"
+    if rust_framework == "embassy":
+        return "Embassy", "PAC", "Raw Register"
+    return "Rust HAL", "PAC", "Raw Register"
 
 
 class PillarsPanel(QTextEdit):
@@ -43,9 +53,9 @@ class PedagogyPanel(QTextEdit):
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, api_url: str = "http://localhost:8000"):
+    def __init__(self, api_url: str | None = None):
         super().__init__()
-        self.api_url = api_url
+        self.api_url = api_url or settings.api_url
         self.worker: StreamingQueryWorker | None = None
         self.troubleshooter = Troubleshooter()
         self._loading_dots = 0
@@ -53,6 +63,10 @@ class MainWindow(QMainWindow):
         self._loading_timer.timeout.connect(self._update_loading)
         self._streaming = False
         self._last_calc_output: dict | None = None
+        self._conversation: list[dict] = []
+        self._pending_query = ""
+        self._pending_language = "C"
+        self._pending_rust_framework: str | None = None
         self._init_ui()
         self._check_api_health()
 
@@ -120,6 +134,7 @@ class MainWindow(QMainWindow):
         splitter.setSizes([550, 250])
         layout.addWidget(splitter)
 
+        self._apply_code_mode()
         self.statusBar().showMessage("Ready")
         self._refresh_models()
 
@@ -204,20 +219,33 @@ class MainWindow(QMainWindow):
         self.chip_combo = QComboBox()
         for chip in list_profiles():
             self.chip_combo.addItem(chip)
+        self.chip_combo.currentTextChanged.connect(self._on_chip_changed)
         layout.addWidget(self.chip_combo)
 
         layout.addSpacing(8)
-        layout.addWidget(QLabel("Language"))
         self.lang_c_radio = QRadioButton("C")
         self.lang_cpp_radio = QRadioButton("C++")
+        self.lang_rust_radio = QRadioButton("Rust")
         self.lang_c_radio.setChecked(True)
         lang_group = QHBoxLayout()
         lang_group.setSpacing(4)
         lang_group.addWidget(self.lang_c_radio)
         lang_group.addWidget(self.lang_cpp_radio)
+        lang_group.addWidget(self.lang_rust_radio)
         lang_container = QWidget()
         lang_container.setLayout(lang_group)
         layout.addWidget(lang_container)
+
+        self.rust_framework_combo = QComboBox()
+        self.rust_framework_combo.addItem("HAL", "hal")
+        self.rust_framework_combo.addItem("Embassy", "embassy")
+        self.rust_framework_combo.setVisible(False)
+        layout.addWidget(self.rust_framework_combo)
+
+        self.lang_c_radio.toggled.connect(self._on_language_changed)
+        self.lang_cpp_radio.toggled.connect(self._on_language_changed)
+        self.lang_rust_radio.toggled.connect(self._on_language_changed)
+        self.rust_framework_combo.currentIndexChanged.connect(self._on_rust_framework_changed)
 
         layout.addSpacing(8)
         layout.addWidget(QLabel("LLM"))
@@ -246,6 +274,11 @@ class MainWindow(QMainWindow):
         af_btn.setObjectName("af_button")
         af_btn.clicked.connect(self._on_af_map)
         layout.addWidget(af_btn)
+
+        lesson_btn = QPushButton("Lessons")
+        lesson_btn.setObjectName("lesson_button")
+        lesson_btn.clicked.connect(self._on_lessons)
+        layout.addWidget(lesson_btn)
 
         clock_btn = QPushButton("Clock Tree")
         clock_btn.setObjectName("clock_button")
@@ -288,6 +321,12 @@ class MainWindow(QMainWindow):
         self.loading_label.setFixedWidth(80)
         self.loading_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(self.loading_label)
+
+        new_chat_button = QPushButton("New Chat")
+        new_chat_button.setObjectName("quit_button")
+        new_chat_button.setFixedWidth(90)
+        new_chat_button.clicked.connect(self._on_new_chat)
+        layout.addWidget(new_chat_button)
 
         self.ask_button = QPushButton("Ask")
         self.ask_button.setObjectName("ask_button")
@@ -339,9 +378,13 @@ class MainWindow(QMainWindow):
             return
 
         chip = self.chip_combo.currentText()
-        language = "C" if self.lang_c_radio.isChecked() else "C++"
+        language = self._selected_language()
+        rust_framework = self._selected_rust_framework()
+        self._pending_query = query
+        self._pending_language = language
+        self._pending_rust_framework = rust_framework
 
-        self.history_sidebar.add_entry(query, chip, language)
+        self.history_sidebar.add_entry(query, chip, language, rust_framework)
 
         self.ask_button.setEnabled(False)
         self.query_input.setEnabled(False)
@@ -360,13 +403,17 @@ class MainWindow(QMainWindow):
         model = self.model_combo.currentText() if self.model_combo.count() > 0 else None
         if model in ("", "— unable to load —"):
             model = None
+        backend = "ollama" if self.llm_combo.currentText() == "Ollama" else "lmstudio"
 
         self.worker = StreamingQueryWorker(
             api_url=self.api_url,
             chip_part=chip,
             query=query,
             language=language,
+            rust_framework=rust_framework,
+            backend=backend,
             model=model,
+            conversation=list(self._conversation),
         )
         self.worker.calculator_ready.connect(self._on_calculator)
         self.worker.chunk_ready.connect(self._on_chunk)
@@ -422,6 +469,29 @@ class MainWindow(QMainWindow):
 
         self.pedagogy_panel.setPlainText(data.get("pedagogy", ""))
 
+        if self._pending_query:
+            self._conversation.extend(
+                [
+                    {
+                        "role": "user",
+                        "query": self._pending_query,
+                        "language": self._pending_language,
+                        "rust_framework": self._pending_rust_framework,
+                    },
+                    {
+                        "role": "assistant",
+                        "hal": data.get("hal", ""),
+                        "ll": data.get("ll", ""),
+                        "register": data.get("register", ""),
+                        "pedagogy": data.get("pedagogy", ""),
+                        "language": self._pending_language,
+                        "rust_framework": self._pending_rust_framework,
+                    },
+                ]
+            )
+            self._conversation = self._conversation[-8:]
+            self._pending_query = ""
+
         calc_output = data.get("calculator_output")
         if calc_output and not self.calc_bar.isVisible():
             self._on_calculator(calc_output)
@@ -436,6 +506,7 @@ class MainWindow(QMainWindow):
         self._stop_loading()
         self.ask_button.setEnabled(True)
         self.query_input.setEnabled(True)
+        self._pending_query = ""
         self.statusBar().showMessage("Error")
         QMessageBox.critical(self, "Error", msg)
 
@@ -484,7 +555,46 @@ class MainWindow(QMainWindow):
                 break
 
     def _on_llm_backend_changed(self) -> None:
+        self._conversation = []
         self._refresh_models()
+
+    def _on_chip_changed(self, _chip: str = "") -> None:
+        self._conversation = []
+
+    def _selected_language(self) -> str:
+        if self.lang_rust_radio.isChecked():
+            return "Rust"
+        if self.lang_cpp_radio.isChecked():
+            return "C++"
+        return "C"
+
+    def _selected_rust_framework(self) -> str | None:
+        if self._selected_language() != "Rust":
+            return None
+        return str(self.rust_framework_combo.currentData())
+
+    def _on_language_changed(self, checked: bool = False) -> None:
+        if not checked:
+            return
+        self._conversation = []
+        self._apply_code_mode()
+
+    def _on_rust_framework_changed(self, _index: int = -1) -> None:
+        if self._selected_language() != "Rust":
+            return
+        self._conversation = []
+        self._apply_code_mode()
+
+    def _apply_code_mode(self) -> None:
+        language = self._selected_language()
+        rust = language == "Rust"
+        self.rust_framework_combo.setVisible(rust)
+        titles = code_panel_mode(language, self._selected_rust_framework())
+        self.hal_panel.set_title(titles[0])
+        self.ll_panel.set_title(titles[1])
+        self.register_panel.set_title(titles[2])
+        for panel in (self.hal_panel, self.ll_panel, self.register_panel):
+            panel.set_language(language)
 
     def _on_register_lookup(self) -> None:
         from PySide6.QtWidgets import QInputDialog
@@ -654,16 +764,48 @@ class MainWindow(QMainWindow):
 
         dialog.exec()
 
-    def _on_history_selected(self, query: str, chip: str, language: str) -> None:
+    def _on_history_selected(
+        self,
+        query: str,
+        chip: str,
+        language: str,
+        rust_framework: str | None,
+    ) -> None:
+        self._conversation = []
         self.query_input.setPlainText(query)
         for i in range(self.chip_combo.count()):
             if self.chip_combo.itemText(i) == chip:
                 self.chip_combo.setCurrentIndex(i)
                 break
-        if language == "C++":
+        if language == "Rust":
+            self.lang_rust_radio.setChecked(True)
+            index = self.rust_framework_combo.findData(rust_framework or "hal")
+            if index >= 0:
+                self.rust_framework_combo.setCurrentIndex(index)
+        elif language == "C++":
             self.lang_cpp_radio.setChecked(True)
         else:
             self.lang_c_radio.setChecked(True)
+        self._apply_code_mode()
+
+    def _on_new_chat(self) -> None:
+        self._conversation = []
+        self._pending_query = ""
+        self._pending_language = self._selected_language()
+        self._pending_rust_framework = self._selected_rust_framework()
+        self.query_input.clear()
+        self.hal_panel.setPlainText("")
+        self.ll_panel.setPlainText("")
+        self.register_panel.setPlainText("")
+        self.pillars_panel.clear()
+        self.pedagogy_panel.clear()
+        self.calc_bar.setVisible(False)
+        self.stats_label.clear()
+        self.statusBar().showMessage("New conversation")
+
+    def _on_lessons(self) -> None:
+        dialog = LessonDialog(self)
+        dialog.exec()
 
     def _on_help(self) -> None:
         dialog = HelpDialog(self)

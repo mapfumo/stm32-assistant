@@ -10,7 +10,7 @@ from src.calculators import default_registry
 from src.config import settings
 from src.engine.llm_client import LLMClient, MockLLMClient
 from src.engine.prompts import SYSTEM_PROMPT, USER_PROMPT
-from src.profiles import manual_pdf_for
+from src.profiles import manual_pdf_for, rust_config_for, rust_setup_for
 from src.retrieval.hybrid import HybridRetriever
 
 
@@ -28,13 +28,35 @@ class ExpertEngine:
         self._system_template = Template(SYSTEM_PROMPT)
         self._user_template = Template(USER_PROMPT)
 
-    def query(self, chip_part: str, query: str, language: str = "C") -> dict[str, Any]:
+    def query(
+        self,
+        chip_part: str,
+        query: str,
+        language: str = "C",
+        conversation: list[dict[str, Any]] | None = None,
+        llm_client: LLMClient | MockLLMClient | None = None,
+        rust_framework: str | None = None,
+    ) -> dict[str, Any]:
         context = self._retrieve_context(chip_part, query)
         calc_output = self.calculators.calculate(chip_part, query)
 
-        prompt = self._render_prompt(chip_part, query, language, context, calc_output)
-        raw = self.llm.chat(prompt, system=SYSTEM_PROMPT)
+        prompt = self._render_prompt(
+            chip_part,
+            query,
+            language,
+            context,
+            calc_output,
+            conversation,
+            rust_framework,
+        )
+        raw = (llm_client or self.llm).chat(prompt, system=SYSTEM_PROMPT)
         result = self._parse_response(raw)
+        if language == "Rust":
+            result["pedagogy"] = self._with_rust_setup(
+                result["pedagogy"],
+                chip_part,
+                rust_framework or "hal",
+            )
         result["calculator_output"] = calc_output
         return result
 
@@ -44,12 +66,23 @@ class ExpertEngine:
         query: str,
         language: str = "C",
         calc_output: dict[str, Any] | None = None,
+        conversation: list[dict[str, Any]] | None = None,
+        llm_client: LLMClient | MockLLMClient | None = None,
+        rust_framework: str | None = None,
     ) -> Any:
         if calc_output is None:
             calc_output = self.calculators.calculate(chip_part, query)
         context = self._retrieve_context(chip_part, query)
-        prompt = self._render_prompt(chip_part, query, language, context, calc_output)
-        yield from self.llm.chat_stream(prompt, system=SYSTEM_PROMPT)
+        prompt = self._render_prompt(
+            chip_part,
+            query,
+            language,
+            context,
+            calc_output,
+            conversation,
+            rust_framework,
+        )
+        yield from (llm_client or self.llm).chat_stream(prompt, system=SYSTEM_PROMPT)
 
     def _retrieve_context(self, chip_part: str, query: str) -> list[dict]:
         pdf_filter = manual_pdf_for(chip_part)
@@ -71,14 +104,56 @@ class ExpertEngine:
         language: str,
         context: list[dict],
         calc_output: dict | None,
+        conversation: list[dict[str, Any]] | None = None,
+        rust_framework: str | None = None,
     ) -> str:
-        return self._user_template.render(
+        conv_text = ""
+        if conversation:
+            conv_lines: list[str] = []
+            for turn in conversation[-4:]:
+                role = turn.get("role", "user")
+                if role == "user":
+                    turn_language = turn.get("language")
+                    turn_framework = turn.get("rust_framework")
+                    mode = ""
+                    if turn_language:
+                        mode = f" [{turn_language}"
+                        if turn_language == "Rust" and turn_framework:
+                            mode += f"/{turn_framework}"
+                        mode += "]"
+                    conv_lines.append(f"User{mode}: {str(turn.get('query', ''))[:500]}")
+                elif role == "assistant":
+                    conv_lines.append(
+                        f"Assistant (previous response):\n"
+                        f"  HAL: {str(turn.get('hal', ''))[:200]}\n"
+                        f"  LL: {str(turn.get('ll', ''))[:200]}\n"
+                        f"  Register: {str(turn.get('register', ''))[:200]}\n"
+                        f"  Pedagogy: {str(turn.get('pedagogy', ''))[:200]}"
+                    )
+            if conv_lines:
+                conv_text = "Previous conversation context:\n" + "\n\n".join(conv_lines) + "\n\n"
+
+        base = self._user_template.render(
             chip_part=chip_part,
             query=query,
             language=language,
+            rust_framework=rust_framework or "hal",
+            rust_config=rust_config_for(chip_part) if language == "Rust" else None,
+            rust_setup=rust_setup_for(chip_part, rust_framework or "hal")
+            if language == "Rust"
+            else "",
             context=context,
             calculator_output=calc_output,
         )
+        if conv_text:
+            return conv_text + base
+        return base
+
+    def _with_rust_setup(self, pedagogy: str, chip_part: str, rust_framework: str) -> str:
+        setup = rust_setup_for(chip_part, rust_framework)
+        if not setup or pedagogy.startswith("Rust setup:\n"):
+            return pedagogy
+        return f"Rust setup:\n{setup}\n\n{pedagogy}"
 
     def _parse_response(self, raw: str) -> dict[str, Any]:
         raw = raw.strip()
