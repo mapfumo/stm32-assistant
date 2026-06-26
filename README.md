@@ -18,6 +18,10 @@ RAG over official ST reference manuals · Deterministic calculators · C, C++, a
 
 ## What is this?
 
+**Release status:** `v0.1.0-alpha.1` is an alpha technical preview for
+developers running STM32 Assistant from a local Python environment with
+Ollama or LM Studio.
+
 STM32 Assistant is a **local, offline AI tool** that answers questions about STM32 peripheral configuration. Instead of relying on the LLM's memory (which hallucinates register values and clock math), it:
 
 1. **Retrieves** relevant pages from official ST reference manual PDFs (hybrid keyword + embedding search)
