@@ -16,6 +16,10 @@ RAG over official ST reference manuals · Deterministic calculators · C, C++, a
 
 ---
 
+<p align="center">
+  <img src="docs/images/stm32-assistant-hero.png" alt="STM32 Assistant workbench with a development board, laptop, oscilloscope, and technical overlays" width="100%">
+</p>
+
 ## What is this?
 
 **Release status:** `v0.1.0-alpha.1` is an alpha technical preview for
@@ -86,6 +90,8 @@ visualization tools.
 
 ### Architecture
 
+![RAG and deterministic calculator pipeline](docs/images/rag-calculator-pipeline.svg)
+
 ```
                     ┌──────────────────────────────────────────────┐
                     │              User Query                       │
@@ -140,6 +146,8 @@ visualization tools.
 ### Deterministic Calculators
 
 The headline feature. LLMs can't do STM32 clock math reliably — so we don't ask them to.
+
+![Deterministic PLL clock math guardrail](docs/images/clock-math-guardrail.svg)
 
 | Calculator | Trigger Keywords | What It Computes |
 |---|---|---|

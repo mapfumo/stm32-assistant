@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 430" role="img" aria-labelledby="title desc">
+  <title id="title">Deterministic STM32 PLL clock math guardrail</title>
+  <desc id="desc">A diagram showing HSE 8 MHz divided by PLLM 4, multiplied by PLLN 180, divided by PLLP 2, producing 180 MHz SYSCLK and 5 flash wait states.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111a20"/>
+      <stop offset="0.6" stop-color="#17252b"/>
+      <stop offset="1" stop-color="#231b13"/>
+    </linearGradient>
+    <linearGradient id="node" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14313b"/>
+      <stop offset="1" stop-color="#0f1c22"/>
+    </linearGradient>
+    <linearGradient id="hot" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd48a"/>
+      <stop offset="1" stop-color="#d9842e"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7de7ef"/>
+    </marker>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#ffffff" stroke-opacity="0.045" stroke-width="1"/>
+    </pattern>
+    <style>
+      .title { font-family: Arial, Helvetica, sans-serif; font-size: 28px; font-weight: 700; fill: #f7fbfc; }
+      .subtitle { font-family: Arial, Helvetica, sans-serif; font-size: 14px; font-weight: 500; fill: #adc1c8; }
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 18px; font-weight: 700; fill: #f7fbfc; text-anchor: middle; }
+      .value { font-family: Arial, Helvetica, sans-serif; font-size: 26px; font-weight: 700; fill: #8ef6ff; text-anchor: middle; }
+      .op { font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 800; fill: #ffd38a; text-anchor: middle; }
+      .small { font-family: Arial, Helvetica, sans-serif; font-size: 13px; font-weight: 600; fill: #b7c9cf; text-anchor: middle; }
+      .mono { font-family: monospace; font-size: 14px; font-weight: 600; fill: #d7eff3; }
+      .line { fill: none; stroke: #7de7ef; stroke-width: 2.5; marker-end: url(#arrow); }
+      .card { fill: #10191f; stroke: #34515b; stroke-width: 1.2; }
+      .hotcard { fill: #1b1710; stroke: #c28b47; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="430" rx="8" fill="url(#bg)"/>
+  <rect width="1200" height="430" rx="8" fill="url(#grid)"/>
+  <text x="58" y="54" class="title">Clock Math Is Calculated Before the Prompt</text>
+  <text x="58" y="82" class="subtitle">Example: STM32F446RE, HSE 8 MHz, target SYSCLK 180 MHz.</text>
+
+  <path d="M 150 202 H 1030" class="line"/>
+  <circle cx="132" cy="202" r="58" fill="url(#node)" stroke="#7de7ef" stroke-width="2"/>
+  <text x="132" y="188" class="label">HSE</text>
+  <text x="132" y="218" class="value">8 MHz</text>
+  <text x="132" y="242" class="small">oscillator</text>
+
+  <circle cx="312" cy="202" r="48" fill="#1b1710" stroke="#f0b362" stroke-width="2"/>
+  <text x="312" y="194" class="op">/M</text>
+  <text x="312" y="224" class="value" fill="#ffd38a">4</text>
+
+  <circle cx="486" cy="202" r="58" fill="url(#node)" stroke="#7de7ef" stroke-width="2"/>
+  <text x="486" y="188" class="label">VCO in</text>
+  <text x="486" y="218" class="value">2 MHz</text>
+  <text x="486" y="242" class="small">valid range</text>
+
+  <circle cx="666" cy="202" r="48" fill="#1b1710" stroke="#f0b362" stroke-width="2"/>
+  <text x="666" y="194" class="op">xN</text>
+  <text x="666" y="224" class="value" fill="#ffd38a">180</text>
+
+  <circle cx="840" cy="202" r="58" fill="url(#node)" stroke="#7de7ef" stroke-width="2"/>
+  <text x="840" y="188" class="label">VCO</text>
+  <text x="840" y="218" class="value">360 MHz</text>
+  <text x="840" y="242" class="small">PLL core</text>
+
+  <circle cx="1018" cy="202" r="48" fill="#1b1710" stroke="#f0b362" stroke-width="2"/>
+  <text x="1018" y="194" class="op">/P</text>
+  <text x="1018" y="224" class="value" fill="#ffd38a">2</text>
+
+  <rect x="1068" y="100" width="112" height="74" rx="8" class="hotcard"/>
+  <text x="1124" y="130" class="label">SYSCLK</text>
+  <text x="1124" y="160" class="value" fill="#ffd38a">180 MHz</text>
+
+  <rect x="74" y="316" width="248" height="70" rx="8" class="card"/>
+  <text x="104" y="346" class="mono">PLLM = 4</text>
+  <text x="104" y="370" class="mono">PLLN = 180</text>
+
+  <rect x="356" y="316" width="248" height="70" rx="8" class="card"/>
+  <text x="386" y="346" class="mono">PLLP = 2</text>
+  <text x="386" y="370" class="mono">VCO = 360 MHz</text>
+
+  <rect x="638" y="316" width="248" height="70" rx="8" class="card"/>
+  <text x="668" y="346" class="mono">FLASH_LATENCY = 5</text>
+  <text x="668" y="370" class="mono">APB prescalers checked</text>
+
+  <rect x="920" y="316" width="220" height="70" rx="8" class="hotcard"/>
+  <text x="950" y="346" class="mono">Prompt receives</text>
+  <text x="950" y="370" class="mono">facts, not guesses</text>
+</svg>
